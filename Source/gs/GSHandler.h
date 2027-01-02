@@ -914,7 +914,7 @@ protected:
 
 	enum
 	{
-		REGISTERWRITEBUFFER_SIZE = 0x140000,
+		REGISTERWRITEBUFFER_SIZE = 0x20000,
 		REGISTERWRITEBUFFER_SUBMIT_THRESHOLD = 0x100
 	};
 
@@ -1033,6 +1033,7 @@ protected:
 	void WriteToDelayedRegister(uint32, uint32, DELAYED_REGISTER&);
 
 	void ThreadProc();
+	void DigestWorkerProc(unsigned int workerIndex);
 	virtual void InitializeImpl() = 0;
 	virtual void ReleaseImpl() = 0;
 	void ResetBase();
@@ -1122,6 +1123,21 @@ protected:
 	uint32 m_writeBufferSubmitIndex = 0;
 
 	CRT_MODE m_crtMode;
+	struct alignas(64) PendingBatchSlot
+	{
+		std::atomic<uint8_t> state{0};
+		uint64_t seqId = 0;
+		const RegisterWrite* rawStart = nullptr;
+		const RegisterWrite* rawEnd = nullptr;
+		std::vector<RegisterWrite> digestedWrites;
+	};
+
+	PendingBatchSlot m_batchRing[32];
+	std::atomic<uint64_t> m_nextBatchSeq{0};
+	std::atomic<uint64_t> m_nextClaimSeq{0};
+	uint64_t m_nextConsumeSeq = 0;
+	std::thread m_digestWorkers[3];
+
 	std::thread m_thread;
 	std::recursive_mutex m_registerMutex;
 #ifdef _DEBUG

@@ -8,6 +8,11 @@
 #include "../FrameDump.h"
 #include "../ee/INTC.h"
 #include "GSHandler.h"
+
+#ifdef __ANDROID__
+#include <sched.h>
+#include <pthread.h>
+#endif
 #include "GsPixelFormats.h"
 #include "string_format.h"
 #include "ThreadUtils.h"
@@ -106,6 +111,17 @@ CGSHandler::CGSHandler(bool gsThreaded)
 	{
 		m_thread = std::thread([&]() { ThreadProc(); });
 		Framework::ThreadUtils::SetThreadName(m_thread, "GS Thread");
+		for(uint32 s = 0; s < 32; s++)
+		{
+			m_batchRing[s].digestedWrites.reserve(REGISTERWRITEBUFFER_SIZE);
+		}
+		for(unsigned int i = 0; i < 3; i++)
+		{
+			m_digestWorkers[i] = std::thread([this, i]() { DigestWorkerProc(i); });
+			char threadName[32];
+			snprintf(threadName, sizeof(threadName), "GS Digest Worker %u", i);
+			Framework::ThreadUtils::SetThreadName(m_digestWorkers[i], threadName);
+		}
 	}
 }
 
@@ -113,8 +129,16 @@ CGSHandler::~CGSHandler()
 {
 	if(m_gsThreaded)
 	{
-		SendGSCall([this]() { m_threadDone = true; });
+		m_threadDone = true;
+		SendGSCall([]() {});
 		m_thread.join();
+		for(unsigned int i = 0; i < 3; i++)
+		{
+			if(m_digestWorkers[i].joinable())
+			{
+				m_digestWorkers[i].join();
+			}
+		}
 	}
 	delete[] m_pRAM;
 	delete[] m_pCLUT;
@@ -724,10 +748,18 @@ void CGSHandler::SubmitWriteBuffer()
 	auto bufferStart = m_currentWriteBuffer + m_writeBufferSubmitIndex;
 	auto bufferEnd = m_currentWriteBuffer + m_writeBufferSize;
 
-	SendGSCall(
-	    [this, bufferStart, bufferEnd]() {
-		    SubmitWriteBufferImpl(bufferStart, bufferEnd);
-	    });
+	uint64_t seq = m_nextBatchSeq.fetch_add(1, std::memory_order_relaxed);
+	size_t slotIdx = seq & 31;
+	auto& slot = m_batchRing[slotIdx];
+	while(slot.state.load(std::memory_order_acquire) != 0)
+	{
+		std::this_thread::yield();
+	}
+	slot.seqId = seq;
+	slot.rawStart = bufferStart;
+	slot.rawEnd = bufferEnd;
+	slot.state.store(1, std::memory_order_release);
+	SendGSCall([]() {});
 
 	m_writeBufferSubmitIndex = m_writeBufferSize;
 }
@@ -738,6 +770,10 @@ void CGSHandler::FlushWriteBuffer()
 	assert(m_writeBufferProcessIndex == m_writeBufferSize);
 	//Make sure everything is submitted
 	SubmitWriteBuffer();
+	while(m_nextConsumeSeq != m_nextBatchSeq.load(std::memory_order_acquire))
+	{
+		std::this_thread::yield();
+	}
 	m_writeBufferSize = 0;
 	m_writeBufferProcessIndex = 0;
 	m_writeBufferSubmitIndex = 0;
@@ -2171,14 +2207,68 @@ void CGSHandler::WriteToDelayedRegister(uint32 address, uint32 value, DELAYED_RE
 	}
 }
 
+void CGSHandler::DigestWorkerProc(unsigned int workerIndex)
+{
+#ifdef __ANDROID__
+	cpu_set_t cpuset;
+	CPU_ZERO(&cpuset);
+	CPU_SET(workerIndex, &cpuset);
+	sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
+#endif
+	while(!m_threadDone)
+	{
+		uint64_t seq = m_nextClaimSeq.load(std::memory_order_relaxed);
+		size_t slotIdx = seq & 31;
+		auto& slot = m_batchRing[slotIdx];
+		if(slot.state.load(std::memory_order_acquire) == 1)
+		{
+			if(m_nextClaimSeq.compare_exchange_weak(seq, seq + 1, std::memory_order_acq_rel, std::memory_order_relaxed))
+			{
+				slot.digestedWrites.clear();
+				for(const auto* w = slot.rawStart; w != slot.rawEnd; ++w)
+				{
+					uint8 reg = w->first;
+					bool isFifoOrSpecial = (reg >= 0x40) || (reg == GS_REG_HWREG) || (reg == GS_REG_XYZ2) || (reg == GS_REG_XYZ3) || (reg == GS_REG_XYZF2) || (reg == GS_REG_XYZF3);
+					if(!isFifoOrSpecial && !slot.digestedWrites.empty() && slot.digestedWrites.back().first == reg)
+					{
+						slot.digestedWrites.back().second = w->second;
+					}
+					else
+					{
+						slot.digestedWrites.push_back(*w);
+					}
+				}
+				slot.state.store(2, std::memory_order_release);
+				continue;
+			}
+		}
+		std::this_thread::yield();
+	}
+}
+
 void CGSHandler::ThreadProc()
 {
+#ifdef __ANDROID__
+	cpu_set_t cpuset;
+	CPU_ZERO(&cpuset);
+	CPU_SET(3, &cpuset);
+	sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
+#endif
 	while(!m_threadDone)
 	{
 		m_mailBox.WaitForCall();
 		while(m_mailBox.IsPending())
 		{
 			m_mailBox.ReceiveCall();
+		}
+		while(true)
+		{
+			size_t slotIdx = m_nextConsumeSeq & 31;
+			auto& slot = m_batchRing[slotIdx];
+			if(slot.state.load(std::memory_order_acquire) != 2) break;
+			SubmitWriteBufferImpl(slot.digestedWrites.data(), slot.digestedWrites.data() + slot.digestedWrites.size());
+			slot.state.store(0, std::memory_order_release);
+			m_nextConsumeSeq++;
 		}
 	}
 }

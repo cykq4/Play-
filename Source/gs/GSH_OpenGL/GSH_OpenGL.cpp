@@ -274,6 +274,11 @@ void CGSH_OpenGL::LoadPreferences()
 {
 	m_fbScale = CAppConfig::GetInstance().GetPreferenceInteger(PREF_CGSH_OPENGL_RESOLUTION_FACTOR);
 	m_forceBilinearTextures = CAppConfig::GetInstance().GetPreferenceBoolean(PREF_CGSH_OPENGL_FORCEBILINEARTEXTURES);
+#ifdef __ANDROID__
+	m_fbScale = 1;
+	m_multisampleEnabled = false;
+	m_forceBilinearTextures = false;
+#endif
 }
 
 void CGSH_OpenGL::InitializeRC()
@@ -2209,6 +2214,9 @@ void CGSH_OpenGL::ProcessLocalToLocalTransfer()
 	}
 	else if(foundSrc && !foundDest)
 	{
+#ifdef __ANDROID__
+		return;
+#endif
 		FlushVertexBuffer();
 		m_renderState.isValid = false;
 
