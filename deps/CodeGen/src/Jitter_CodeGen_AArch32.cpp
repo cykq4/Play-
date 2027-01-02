@@ -376,9 +376,8 @@ void CCodeGen_AArch32::GenerateCode(const StatementList& statements, unsigned in
 		if(!found)
 		{
 #ifdef __ANDROID__
-			__android_log_print(ANDROID_LOG_ERROR, "PlayJIT", "Missing AArch32 emitter op=%d dst=%d src1=%d src2=%d src3=%d", static_cast<int>(statement.op), statement.dst ? static_cast<int>(statement.dst->type) : -1, statement.src1 ? static_cast<int>(statement.src1->type) : -1, statement.src2 ? static_cast<int>(statement.src2->type) : -1, statement.src3 ? static_cast<int>(statement.src3->type) : -1);
-#endif
-			throw std::runtime_error("No suitable emitter: op=" + std::to_string(static_cast<int>(statement.op)) + " dst=" + std::to_string(statement.dst ? static_cast<int>(statement.dst->type) : -1) + " src1=" + std::to_string(statement.src1 ? static_cast<int>(statement.src1->type) : -1) + " src2=" + std::to_string(statement.src2 ? static_cast<int>(statement.src2->type) : -1) + " src3=" + std::to_string(statement.src3 ? static_cast<int>(statement.src3->type) : -1));
+			#endif
+			throw std::runtime_error("No suitable emitter: op=" + std::to_string(static_cast<int>(statement.op)) + " dst=" + std::to_string(statement.dst ? static_cast<int>(statement.dst->GetSymbol()->m_type) : -1) + " src1=" + std::to_string(statement.src1 ? static_cast<int>(statement.src1->GetSymbol()->m_type) : -1) + " src2=" + std::to_string(statement.src2 ? static_cast<int>(statement.src2->GetSymbol()->m_type) : -1) + " src3=" + std::to_string(statement.src3 ? static_cast<int>(statement.src3->GetSymbol()->m_type) : -1));
 		}
 	}
 
