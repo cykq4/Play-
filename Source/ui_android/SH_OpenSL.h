@@ -1,8 +1,18 @@
 #pragma once
 
 #include "sound/SoundHandler.h"
+
+#if __has_include(<SLES/OpenSLES.h>)
 #include <SLES/OpenSLES.h>
 #include <SLES/OpenSLES_Android.h>
+#define HAS_OPENSLES 1
+#else
+#define HAS_OPENSLES 0
+typedef void* SLObjectItf;
+typedef void* SLEngineItf;
+typedef void* SLPlayItf;
+typedef void* SLAndroidSimpleBufferQueueItf;
+#endif
 
 class CSH_OpenSL : public CSoundHandler
 {

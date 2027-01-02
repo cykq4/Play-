@@ -3,6 +3,7 @@
 
 CSH_OpenSL::CSH_OpenSL()
 {
+#if HAS_OPENSLES
 	SLresult result = SL_RESULT_SUCCESS;
 
 	result = slCreateEngine(&m_engineObject, 0, nullptr, 0, nullptr, nullptr);
@@ -16,14 +17,17 @@ CSH_OpenSL::CSH_OpenSL()
 
 	CreateOutputMix();
 	CreateAudioPlayer();
+#endif
 }
 
 CSH_OpenSL::~CSH_OpenSL()
 {
 	Reset();
-	(*m_playerObject)->Destroy(m_playerObject);
-	(*m_outputMixObject)->Destroy(m_outputMixObject);
-	(*m_engineObject)->Destroy(m_engineObject);
+#if HAS_OPENSLES
+	if(m_playerObject) (*m_playerObject)->Destroy(m_playerObject);
+	if(m_outputMixObject) (*m_outputMixObject)->Destroy(m_outputMixObject);
+	if(m_engineObject) (*m_engineObject)->Destroy(m_engineObject);
+#endif
 }
 
 CSoundHandler* CSH_OpenSL::HandlerFactory()
@@ -33,6 +37,7 @@ CSoundHandler* CSH_OpenSL::HandlerFactory()
 
 void CSH_OpenSL::CreateOutputMix()
 {
+#if HAS_OPENSLES
 	assert(m_outputMixObject == nullptr);
 
 	SLresult result = SL_RESULT_SUCCESS;
@@ -44,10 +49,12 @@ void CSH_OpenSL::CreateOutputMix()
 
 	result = (*m_outputMixObject)->Realize(m_outputMixObject, SL_BOOLEAN_FALSE);
 	assert(result == SL_RESULT_SUCCESS);
+#endif
 }
 
 void CSH_OpenSL::CreateAudioPlayer()
 {
+#if HAS_OPENSLES
 	assert(m_playerObject == nullptr);
 
 	SLresult result = SL_RESULT_SUCCESS;
@@ -96,21 +103,27 @@ void CSH_OpenSL::CreateAudioPlayer()
 
 	result = (*m_playerPlay)->SetPlayState(m_playerPlay, SL_PLAYSTATE_PLAYING);
 	assert(result == SL_RESULT_SUCCESS);
+#endif
 }
 
 void CSH_OpenSL::QueueCallback(SLAndroidSimpleBufferQueueItf, void* context)
 {
+#if HAS_OPENSLES
 	reinterpret_cast<CSH_OpenSL*>(context)->QueueCallbackImpl();
+#endif
 }
 
 void CSH_OpenSL::QueueCallbackImpl()
 {
+#if HAS_OPENSLES
 	assert(m_bufferCount != BUFFER_COUNT);
 	m_bufferCount++;
+#endif
 }
 
 void CSH_OpenSL::Reset()
 {
+#if HAS_OPENSLES
 	assert(m_playerQueue != nullptr);
 
 	SLresult result = SL_RESULT_SUCCESS;
@@ -119,10 +132,12 @@ void CSH_OpenSL::Reset()
 	assert(result == SL_RESULT_SUCCESS);
 
 	m_bufferCount = BUFFER_COUNT;
+#endif
 }
 
 void CSH_OpenSL::Write(int16* buffer, unsigned int sampleCount, unsigned int)
 {
+#if HAS_OPENSLES
 	if(m_bufferCount == 0) return;
 
 	assert(m_playerQueue != nullptr);
@@ -133,6 +148,7 @@ void CSH_OpenSL::Write(int16* buffer, unsigned int sampleCount, unsigned int)
 	assert(result == SL_RESULT_SUCCESS);
 
 	m_bufferCount--;
+#endif
 }
 
 bool CSH_OpenSL::HasFreeBuffers()

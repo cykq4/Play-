@@ -57,7 +57,12 @@ set(ANDROID_SRC_FILES
 	StatsInterop.cpp
 )
 
-list(APPEND UI_ANDROID_PROJECT_LIBS android log OpenSLES)
+find_library(OPENSLES_LIB OpenSLES)
+if(OPENSLES_LIB)
+	list(APPEND UI_ANDROID_PROJECT_LIBS android log ${OPENSLES_LIB})
+else()
+	list(APPEND UI_ANDROID_PROJECT_LIBS android log)
+endif()
 
 add_library(Play SHARED ${ANDROID_SRC_FILES})
 target_link_libraries(Play ${UI_ANDROID_PROJECT_LIBS})
