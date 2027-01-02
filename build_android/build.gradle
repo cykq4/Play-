@@ -92,9 +92,8 @@ android {
 			buildConfigField "java.util.Date", "buildTime", "new java.util.Date(" + System.currentTimeMillis() + "L)"
 			externalNativeBuild {
 				cmake {
-					cFlags += "-O3 -march=armv7-a -mtune=cortex-a53 -mfpu=neon-vfpv4 -mfloat-abi=softfp -ffast-math -fno-rtti -fvisibility=hidden"
-					cppFlags += "-O3 -march=armv7-a -mtune=cortex-a53 -mfpu=neon-vfpv4 -mfloat-abi=softfp -ffast-math -fno-rtti -fvisibility=hidden"
-					cppFlags += "-flto=full"
+					cFlags += "-O3 -march=armv7-a -mtune=cortex-a53 -mfpu=neon-vfpv4 -mfloat-abi=softfp -ffast-math -fvisibility=hidden"
+					cppFlags += "-O3 -march=armv7-a -mtune=cortex-a53 -mfpu=neon-vfpv4 -mfloat-abi=softfp -ffast-math -fvisibility=hidden"
 				}
 			}
 		}
