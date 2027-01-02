@@ -1,0 +1,726 @@
+﻿
+
+==================== Jitter_CodeGen.cpp (SymbolMatches completo) (deps\CodeGen\src\Jitter_CodeGen.cpp : 1-180) ====================
+#include "Jitter_CodeGen.h"
+
+using namespace Jitter;
+
+void CCodeGen::SetExternalSymbolReferencedHandler(const ExternalSymbolReferencedHandler& externalSymbolReferencedHandler)
+{
+	m_externalSymbolReferencedHandler = externalSymbolReferencedHandler;
+}
+
+bool CCodeGen::SymbolMatches(MATCHTYPE match, const SymbolRefPtr& symbolRef)
+{
+	if(match == MATCH_ANY) return true;
+	if(match == MATCH_NIL)
+	{
+		if(!symbolRef)
+			return true;
+		else
+			return false;
+	}
+	if(!symbolRef) return false;
+	CSymbol* symbol = symbolRef->GetSymbol().get();
+	switch(match)
+	{
+	case MATCH_RELATIVE:
+		return (symbol->m_type == SYM_RELATIVE);
+	case MATCH_CONSTANT:
+		return (symbol->m_type == SYM_CONSTANT);
+	case MATCH_CONSTANTPTR:
+		return (symbol->m_type == SYM_CONSTANTPTR);
+	case MATCH_REGISTER:
+		return (symbol->m_type == SYM_REGISTER);
+	case MATCH_TEMPORARY:
+		return (symbol->m_type == SYM_TEMPORARY);
+	case MATCH_MEMORY:
+		return (symbol->m_type == SYM_RELATIVE) || (symbol->m_type == SYM_TEMPORARY);
+	case MATCH_VARIABLE:
+		return (symbol->m_type == SYM_REGISTER) || (symbol->m_type == SYM_RELATIVE) || (symbol->m_type == SYM_TEMPORARY);
+	case MATCH_ANY32:
+		return (symbol->m_type == SYM_REGISTER) || (symbol->m_type == SYM_RELATIVE) || (symbol->m_type == SYM_TEMPORARY) || (symbol->m_type == SYM_CONSTANT);
+
+	case MATCH_REL_REF:
+		return (symbol->m_type == SYM_REL_REFERENCE);
+	case MATCH_REG_REF:
+		return (symbol->m_type == SYM_REG_REFERENCE);
+	case MATCH_TMP_REF:
+		return (symbol->m_type == SYM_TMP_REFERENCE);
+	case MATCH_MEM_REF:
+		return (symbol->m_type == SYM_REL_REFERENCE) || (symbol->m_type == SYM_TMP_REFERENCE);
+	case MATCH_VAR_REF:
+		return (symbol->m_type == SYM_REG_REFERENCE) || (symbol->m_type == SYM_REL_REFERENCE) || (symbol->m_type == SYM_TMP_REFERENCE);
+
+	case MATCH_RELATIVE64:
+		return (symbol->m_type == SYM_RELATIVE64);
+	case MATCH_TEMPORARY64:
+		return (symbol->m_type == SYM_TEMPORARY64);
+	case MATCH_CONSTANT64:
+		return (symbol->m_type == SYM_CONSTANT64);
+	case MATCH_MEMORY64:
+		return (symbol->m_type == SYM_RELATIVE64) || (symbol->m_type == SYM_TEMPORARY64);
+
+	case MATCH_FP_REGISTER32:
+		return (symbol->m_type == SYM_FP_REGISTER32);
+	case MATCH_FP_RELATIVE32:
+		return (symbol->m_type == SYM_FP_RELATIVE32);
+	case MATCH_FP_TEMPORARY32:
+		return (symbol->m_type == SYM_FP_TEMPORARY32);
+	case MATCH_FP_MEMORY32:
+		return (symbol->m_type == SYM_FP_RELATIVE32) || (symbol->m_type == SYM_FP_TEMPORARY32);
+	case MATCH_FP_VARIABLE32:
+		return (symbol->m_type == SYM_FP_REGISTER32) || (symbol->m_type == SYM_FP_RELATIVE32) || (symbol->m_type == SYM_FP_TEMPORARY32);
+
+	case MATCH_REGISTER128:
+		return (symbol->m_type == SYM_REGISTER128);
+	case MATCH_RELATIVE128:
+		return (symbol->m_type == SYM_RELATIVE128);
+	case MATCH_TEMPORARY128:
+		return (symbol->m_type == SYM_TEMPORARY128);
+	case MATCH_MEMORY128:
+		return (symbol->m_type == SYM_RELATIVE128) || (symbol->m_type == SYM_TEMPORARY128);
+	case MATCH_VARIABLE128:
+		return (symbol->m_type == SYM_REGISTER128) || (symbol->m_type == SYM_RELATIVE128) || (symbol->m_type == SYM_TEMPORARY128);
+
+	case MATCH_MEMORY256:
+		return (symbol->m_type == SYM_TEMPORARY256);
+
+	case MATCH_CONTEXT:
+		return (symbol->m_type == SYM_CONTEXT);
+
+	default:
+		assert(false);
+		return false;
+	}
+}
+
+uint32 CCodeGen::GetRegisterUsage(const StatementList& statements)
+{
+	uint32 registerUsage = 0;
+	for(const auto& statement : statements)
+	{
+		if(auto dst = dynamic_symbolref_cast(SYM_REGISTER, statement.dst))
+		{
+			registerUsage |= (1 << dst->m_valueLow);
+		}
+		else if(auto dst = dynamic_symbolref_cast(SYM_REG_REFERENCE, statement.dst))
+		{
+			registerUsage |= (1 << dst->m_valueLow);
+		}
+	}
+	return registerUsage;
+}
+
+==================== GSHandler.cpp (Reset, Flip, WriteRegister y Submit) (Source\gs\GSHandler.cpp : 581-775) ====================
+	    [this]() {
+		    assert(m_framesInFlight != 0);
+		    m_framesInFlight--;
+	    },
+	    wait, wait);
+}
+
+void CGSHandler::Flip(uint32 flags)
+{
+	bool waitForCompletion = (flags & FLIP_FLAG_WAIT) != 0;
+	bool force = (flags & FLIP_FLAG_FORCE) != 0;
+	SendGSCall(
+	    [this, displayInfo = GetCurrentDisplayInfo(), force]() {
+		    if(force || m_regsDirty)
+		    {
+			    FlipImpl(displayInfo);
+		    }
+		    m_regsDirty = false;
+	    },
+	    waitForCompletion, waitForCompletion);
+}
+
+void CGSHandler::FlipImpl(const DISPLAY_INFO&)
+{
+	OnFlipComplete();
+	m_flipped = true;
+}
+
+void CGSHandler::MarkNewFrame()
+{
+	OnNewFrame(m_drawCallCount);
+	m_drawCallCount = 0;
+	UpdateFrameDumpState();
+#if LOGGING_ENABLED
+	CLog::GetInstance().Print(LOG_NAME, "Frame Done.\r\n---------------------------------------------------------------------------------\r\n");
+#endif
+}
+
+uint8* CGSHandler::GetRam() const
+{
+	return m_pRAM;
+}
+
+uint64* CGSHandler::GetRegisters()
+{
+	return m_nReg;
+}
+
+uint64 CGSHandler::GetSMODE2() const
+{
+	return m_nSMODE2;
+}
+
+void CGSHandler::SetSMODE2(uint64 value)
+{
+	m_nSMODE2 = value;
+}
+
+uint64 CGSHandler::GetBUSDIR() const
+{
+	return m_nBUSDIR;
+}
+
+void CGSHandler::FeedImageData(const void* data, uint32 length)
+{
+	assert(m_writeBufferProcessIndex == m_writeBufferSize);
+	SubmitWriteBuffer();
+
+#ifdef _DEBUG
+	m_transferCount++;
+#endif
+
+	//Allocate 0x10 more bytes to allow transfer handlers
+	//to read beyond the actual length of the buffer (ie.: PSMCT24)
+
+	uint8* imageData = new uint8[length + 0x10];
+	memcpy(imageData, data, length);
+	memset(imageData + length, 0, 0x10);
+
+	SendGSCall(
+	    [this, imageData, length]() {
+#ifdef DEBUGGER_INCLUDED
+		    if(m_frameDump)
+		    {
+			    m_frameDump->AddImagePacket(imageData, length);
+		    }
+#endif
+		    FeedImageDataImpl(imageData, length);
+		    delete[] imageData;
+	    });
+}
+
+void CGSHandler::ReadImageData(void* data, uint32 length)
+{
+	assert(m_writeBufferProcessIndex == m_writeBufferSize);
+	SubmitWriteBuffer();
+	SendGSCall([this, data, length]() { ReadImageDataImpl(data, length); }, true);
+}
+
+void CGSHandler::ProcessWriteBuffer(const CGsPacketMetadata* metadata)
+{
+	assert(m_writeBufferProcessIndex <= m_writeBufferSize);
+	assert(m_writeBufferSubmitIndex <= m_writeBufferProcessIndex);
+#ifdef DEBUGGER_INCLUDED
+	if(uint32 packetSize = m_writeBufferSize - m_writeBufferProcessIndex; packetSize != 0)
+	{
+		SendGSCall(
+		    [this,
+		     packet = m_currentWriteBuffer + m_writeBufferProcessIndex,
+		     packetSize,
+		     metadata = metadata ? *metadata : CGsPacketMetadata()]() {
+			    if(m_frameDump)
+			    {
+				    m_frameDump->AddRegisterPacket(packet, packetSize, &metadata);
+			    }
+		    });
+	}
+#endif
+	for(uint32 writeIndex = m_writeBufferProcessIndex; writeIndex < m_writeBufferSize; writeIndex++)
+	{
+		const auto& write = m_currentWriteBuffer[writeIndex];
+		switch(write.first)
+		{
+		case GS_REG_SIGNAL:
+		{
+			auto signal = make_convertible<SIGNAL>(write.second);
+			auto siglblid = make_convertible<SIGLBLID>(m_nSIGLBLID);
+			siglblid.sigid &= ~signal.idmsk;
+			siglblid.sigid |= signal.id;
+			m_nSIGLBLID = siglblid;
+			assert((m_nCSR & CSR_SIGNAL_EVENT) == 0);
+			m_nCSR |= CSR_SIGNAL_EVENT;
+			NotifyEvent(CSR_SIGNAL_EVENT);
+		}
+		break;
+		case GS_REG_FINISH:
+			m_nCSR |= CSR_FINISH_EVENT;
+			NotifyEvent(CSR_FINISH_EVENT);
+			break;
+		case GS_REG_LABEL:
+		{
+			auto label = make_convertible<LABEL>(write.second);
+			auto siglblid = make_convertible<SIGLBLID>(m_nSIGLBLID);
+			siglblid.lblid &= ~label.idmsk;
+			siglblid.lblid |= label.id;
+			m_nSIGLBLID = siglblid;
+		}
+		break;
+		}
+	}
+	m_writeBufferProcessIndex = m_writeBufferSize;
+	uint32 submitPending = m_writeBufferProcessIndex - m_writeBufferSubmitIndex;
+	if(submitPending >= REGISTERWRITEBUFFER_SUBMIT_THRESHOLD)
+	{
+		SubmitWriteBuffer();
+	}
+}
+
+void CGSHandler::SubmitWriteBuffer()
+{
+	assert(m_writeBufferSubmitIndex <= m_writeBufferSize);
+	if(m_writeBufferSubmitIndex == m_writeBufferSize) return;
+
+#ifdef _DEBUG
+	m_transferCount++;
+#endif
+
+	auto bufferStart = m_currentWriteBuffer + m_writeBufferSubmitIndex;
+	auto bufferEnd = m_currentWriteBuffer + m_writeBufferSize;
+
+	uint64_t seq = m_nextBatchSeq.fetch_add(1, std::memory_order_relaxed);
+	size_t slotIdx = seq & 31;
+	auto& slot = m_batchRing[slotIdx];
+	while(slot.state.load(std::memory_order_acquire) != 0)
+	{
+		std::this_thread::yield();
+	}
+	slot.seqId = seq;
+	slot.rawStart = bufferStart;
+	slot.rawEnd = bufferEnd;
+	slot.state.store(1, std::memory_order_release);
+	SendGSCall([]() {});
+
+	m_writeBufferSubmitIndex = m_writeBufferSize;
+}
+
+void CGSHandler::FlushWriteBuffer()
+{
+	//Everything should be processed at this point
+	assert(m_writeBufferProcessIndex == m_writeBufferSize);
+	//Make sure everything is submitted
+	SubmitWriteBuffer();
+	while(m_nextConsumeSeq != m_nextBatchSeq.load(std::memory_order_acquire))
+	{
+		std::this_thread::yield();
+
+==================== GSHandler.cpp (DigestWorkerProc y ThreadProc actuales) (Source\gs\GSHandler.cpp : 2171-2325) ====================
+	case GS_DISPLAY1:
+	case GS_DISPLAY2:
+	{
+		DISPLAY display;
+		display <<= (regAddress == GS_DISPLAY1) ? m_nDISPLAY1.value.q : m_nDISPLAY2.value.q;
+		CLog::GetInstance().Print(LOG_NAME, "DISPLAY%d(DX: %d, DY: %d, MAGH: %d, MAGV: %d, DW: %d, DH: %d);\r\n",
+		                          (regAddress == GS_DISPLAY1) ? 1 : 2,
+		                          display.nX,
+		                          display.nY,
+		                          display.nMagX,
+		                          display.nMagY,
+		                          display.nW,
+		                          display.nH);
+	}
+	break;
+	case GS_CSR:
+	case GS_CSR_ALT:
+		//CSR
+		break;
+	case GS_IMR:
+		CLog::GetInstance().Print(LOG_NAME, "IMR(0x%08X);\r\n", m_nIMR);
+		break;
+	}
+}
+
+void CGSHandler::WriteToDelayedRegister(uint32 address, uint32 value, DELAYED_REGISTER& delayedRegister)
+{
+	if(address & 0x04)
+	{
+		std::lock_guard registerMutexLock(m_registerMutex);
+		delayedRegister.value.d0 = delayedRegister.heldValue;
+		delayedRegister.value.d1 = value;
+	}
+	else
+	{
+		delayedRegister.heldValue = value;
+	}
+}
+
+void CGSHandler::DigestWorkerProc(unsigned int workerIndex)
+{
+#ifdef __ANDROID__
+	cpu_set_t cpuset;
+	CPU_ZERO(&cpuset);
+	CPU_SET(workerIndex, &cpuset);
+	sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
+#endif
+	while(!m_threadDone)
+	{
+		uint64_t seq = m_nextClaimSeq.load(std::memory_order_relaxed);
+		size_t slotIdx = seq & 31;
+		auto& slot = m_batchRing[slotIdx];
+		if(slot.state.load(std::memory_order_acquire) == 1)
+		{
+			if(m_nextClaimSeq.compare_exchange_weak(seq, seq + 1, std::memory_order_acq_rel, std::memory_order_relaxed))
+			{
+				slot.digestedWrites.clear();
+				for(const auto* w = slot.rawStart; w != slot.rawEnd; ++w)
+				{
+					uint8 reg = w->first;
+					bool isFifoOrSpecial = (reg >= 0x40) || (reg == GS_REG_HWREG) || (reg == GS_REG_XYZ2) || (reg == GS_REG_XYZ3) || (reg == GS_REG_XYZF2) || (reg == GS_REG_XYZF3);
+					if(!isFifoOrSpecial && !slot.digestedWrites.empty() && slot.digestedWrites.back().first == reg)
+					{
+						slot.digestedWrites.back().second = w->second;
+					}
+					else
+					{
+						slot.digestedWrites.push_back(*w);
+					}
+				}
+				slot.state.store(2, std::memory_order_release);
+				SendGSCall([]() {});
+				continue;
+			}
+		}
+		std::this_thread::yield();
+	}
+}
+
+void CGSHandler::ThreadProc()
+{
+#ifdef __ANDROID__
+	cpu_set_t cpuset;
+	CPU_ZERO(&cpuset);
+	CPU_SET(3, &cpuset);
+	sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
+#endif
+	while(!m_threadDone)
+	{
+		if(m_nextConsumeSeq == m_nextBatchSeq.load(std::memory_order_acquire))
+		{
+			m_mailBox.WaitForCall();
+		}
+		else
+		{
+			while(m_batchRing[m_nextConsumeSeq & 31].state.load(std::memory_order_acquire) != 2)
+			{
+				std::this_thread::yield();
+			}
+		}
+		while(m_mailBox.IsPending())
+		{
+			m_mailBox.ReceiveCall();
+		}
+		while(true)
+		{
+			size_t slotIdx = m_nextConsumeSeq & 31;
+			auto& slot = m_batchRing[slotIdx];
+			if(slot.state.load(std::memory_order_acquire) != 2) break;
+			SubmitWriteBufferImpl(slot.digestedWrites.data(), slot.digestedWrites.data() + slot.digestedWrites.size());
+			slot.state.store(0, std::memory_order_release);
+			m_nextConsumeSeq++;
+		}
+	}
+}
+
+void CGSHandler::SendGSCall(const CMailBox::FunctionType& function, bool waitForCompletion, bool forceWaitForCompletion)
+{
+	if(!m_gsThreaded)
+	{
+		waitForCompletion = false;
+	}
+	waitForCompletion |= forceWaitForCompletion;
+	m_mailBox.SendCall(function, waitForCompletion);
+}
+
+void CGSHandler::SendGSCall(CMailBox::FunctionType&& function)
+{
+	m_mailBox.SendCall(std::move(function));
+}
+
+void CGSHandler::ProcessSingleFrame()
+{
+	assert(!m_gsThreaded);
+	assert(!m_flipped);
+	while(!m_flipped)
+	{
+		m_mailBox.WaitForCall();
+		while(m_mailBox.IsPending() && !m_flipped)
+		{
+			m_mailBox.ReceiveCall();
+		}
+	}
+	m_flipped = false;
+}
+
+Framework::CBitmap CGSHandler::GetScreenshot()
+{
+	throw std::runtime_error("Screenshot feature is not implemented in current backend.");
+}
+
+==================== Ee_SubSystem.cpp (reservas de RAM y JIT cache) (Source\ee\Ee_SubSystem.cpp : 1-140) ====================
+#include "Ee_SubSystem.h"
+#include "EeExecutor.h"
+#include "VuExecutor.h"
+#include "AppConfig.h"
+#include "StdStreamUtils.h"
+#include "../Ps2Const.h"
+#include "Log.h"
+#include "../states/MemoryStateFile.h"
+#include "../iop/IopBios.h"
+#include "Vif.h"
+#include "placeholder_def.h"
+
+using namespace Ee;
+
+#define LOG_NAME ("ee_subsystem")
+
+#define STATE_EE ("ee")
+#define STATE_VU0 ("vu0")
+#define STATE_VU1 ("vu1")
+#define STATE_RAM ("ram")
+#define STATE_SPR ("spr")
+#define STATE_VUMEM0 ("vumem0")
+#define STATE_MICROMEM0 ("micromem0")
+#define STATE_VUMEM1 ("vumem1")
+#define STATE_MICROMEM1 ("micromem1")
+
+#define FAKE_IOP_RAM_SIZE (0x1000)
+
+CSubSystem::CSubSystem(uint8* iopRam, CIopBios& iopBios)
+    : m_ram(reinterpret_cast<uint8*>(framework_aligned_alloc(PS2::EE_RAM_SIZE, framework_getpagesize())))
+    , m_bios(new uint8[PS2::EE_BIOS_SIZE])
+    , m_spr(reinterpret_cast<uint8*>(framework_aligned_alloc(PS2::EE_SPR_SIZE, 0x10)))
+    , m_fakeIopRam(new uint8[FAKE_IOP_RAM_SIZE])
+    , m_vuMem0(reinterpret_cast<uint8*>(framework_aligned_alloc(PS2::VUMEM0SIZE, 0x10)))
+    , m_microMem0(new uint8[PS2::MICROMEM0SIZE])
+    , m_vuMem1(reinterpret_cast<uint8*>(framework_aligned_alloc(PS2::VUMEM1SIZE, 0x10)))
+    , m_microMem1(new uint8[PS2::MICROMEM1SIZE])
+    , m_EE(MEMORYMAP_ENDIAN_LSBF, true)
+    , m_VU0(MEMORYMAP_ENDIAN_LSBF)
+    , m_VU1(MEMORYMAP_ENDIAN_LSBF)
+    , m_dmac(m_ram, m_spr, m_vuMem0, m_vuMem1, m_EE)
+    , m_gif(m_gs, m_dmac, m_ram, m_spr)
+    , m_sif(m_dmac, m_ram, iopRam)
+    , m_ipu(m_intc)
+    , m_timer(m_intc, m_gs)
+    , m_iopBios(iopBios)
+    , m_MAVU0(PS2::VUMEM0SIZE - 1)
+    , m_MAVU1(PS2::VUMEM1SIZE - 1)
+    , m_COP_SCU(MIPS_REGSIZE_64)
+    , m_COP_FPU(MIPS_REGSIZE_64)
+    , m_COP_VU(MIPS_REGSIZE_64)
+{
+	//Some alignment checks, this is needed because of SIMD instructions used in generated code
+	assert((reinterpret_cast<size_t>(&m_EE.m_State) & 0x0F) == 0);
+	assert((reinterpret_cast<size_t>(&m_VU0.m_State) & 0x0F) == 0);
+	assert((reinterpret_cast<size_t>(&m_VU1.m_State) & 0x0F) == 0);
+	assert((reinterpret_cast<size_t>(m_spr) & 0x0F) == 0);
+	assert((reinterpret_cast<size_t>(m_vuMem0) & 0x0F) == 0);
+	assert((reinterpret_cast<size_t>(m_vuMem1) & 0x0F) == 0);
+
+	m_vpu0 = std::make_shared<CVpu>(0, CVpu::VPUINIT(m_microMem0, m_vuMem0, &m_VU0), m_gif, m_intc, m_ram, m_spr);
+	m_vpu1 = std::make_shared<CVpu>(1, CVpu::VPUINIT(m_microMem1, m_vuMem1, &m_VU1), m_gif, m_intc, m_ram, m_spr);
+
+	//Setup link between EE's VU context and VU0's VU context
+	m_vu0StateChangedConnection = m_vpu0->VuStateChanged.Connect([this](CVpu::VU_STATE newState) { Vu0StateChanged(newState); });
+
+	m_vu1InterruptTriggeredConnection = m_vpu1->VuInterruptTriggered.Connect(
+	    [this]() {
+		    uint32 currentState = m_intc.GetRegister(CINTC::INTC_STAT);
+		    assert((currentState & (1 << CINTC::INTC_LINE_VU1)) == 0);
+		    m_intc.AssertLine(CINTC::INTC_LINE_VU1);
+	    });
+
+	//EmotionEngine context setup
+	{
+		m_EE.m_executor = std::make_unique<CEeExecutor>(m_EE, m_ram);
+
+		//Read map
+		m_EE.m_pMemoryMap->InsertReadMap(0x00000000, PS2::EE_RAM_SIZE - 1, m_ram, 0x00);
+		m_EE.m_pMemoryMap->InsertReadMap(PS2::EE_SPR_ADDR, PS2::EE_SPR_ADDR + PS2::EE_SPR_SIZE - 1, m_spr, 0x01);
+		m_EE.m_pMemoryMap->InsertReadMap(0x10000000, 0x10FFFFFF, std::bind(&CSubSystem::IOPortReadHandler, this, PLACEHOLDER_1), 0x02);
+		m_EE.m_pMemoryMap->InsertReadMap(PS2::MICROMEM0ADDR, PS2::MICROMEM0ADDR + PS2::MICROMEM0SIZE - 1, m_microMem0, 0x03);
+		m_EE.m_pMemoryMap->InsertReadMap(PS2::VUMEM0ADDR, PS2::VUMEM0ADDR + PS2::VUMEM0SIZE - 1, m_vuMem0, 0x04);
+		m_EE.m_pMemoryMap->InsertReadMap(PS2::MICROMEM1ADDR, PS2::MICROMEM1ADDR + PS2::MICROMEM1SIZE - 1, m_microMem1, 0x05);
+		m_EE.m_pMemoryMap->InsertReadMap(PS2::VUMEM1ADDR, PS2::VUMEM1ADDR + PS2::VUMEM1SIZE - 1, m_vuMem1, 0x06);
+		m_EE.m_pMemoryMap->InsertReadMap(0x12000000, 0x12FFFFFF, std::bind(&CSubSystem::IOPortReadHandler, this, PLACEHOLDER_1), 0x07);
+		m_EE.m_pMemoryMap->InsertReadMap(0x1C000000, 0x1C001000, m_fakeIopRam, 0x08);
+		m_EE.m_pMemoryMap->InsertReadMap(PS2::EE_BIOS_ADDR, PS2::EE_BIOS_ADDR + PS2::EE_BIOS_SIZE - 1, m_bios, 0x09);
+
+		//Write map
+		m_EE.m_pMemoryMap->InsertWriteMap(0x00000000, PS2::EE_RAM_SIZE - 1, m_ram, 0x00);
+		m_EE.m_pMemoryMap->InsertWriteMap(PS2::EE_SPR_ADDR, PS2::EE_SPR_ADDR + PS2::EE_SPR_SIZE - 1, m_spr, 0x01);
+		m_EE.m_pMemoryMap->InsertWriteMap(0x10000000, 0x10FFFFFF, std::bind(&CSubSystem::IOPortWriteHandler, this, PLACEHOLDER_1, PLACEHOLDER_2), 0x02);
+		m_EE.m_pMemoryMap->InsertWriteMap(PS2::MICROMEM0ADDR, PS2::MICROMEM0ADDR + PS2::MICROMEM0SIZE - 1, std::bind(&CSubSystem::Vu0MicroMemWriteHandler, this, PLACEHOLDER_1, PLACEHOLDER_2), 0x03);
+		m_EE.m_pMemoryMap->InsertWriteMap(PS2::VUMEM0ADDR, PS2::VUMEM0ADDR + PS2::VUMEM0SIZE - 1, m_vuMem0, 0x04);
+		m_EE.m_pMemoryMap->InsertWriteMap(PS2::MICROMEM1ADDR, PS2::MICROMEM1ADDR + PS2::MICROMEM1SIZE - 1, std::bind(&CSubSystem::Vu1MicroMemWriteHandler, this, PLACEHOLDER_1, PLACEHOLDER_2), 0x05);
+		m_EE.m_pMemoryMap->InsertWriteMap(PS2::VUMEM1ADDR, PS2::VUMEM1ADDR + PS2::VUMEM1SIZE - 1, m_vuMem1, 0x06);
+		m_EE.m_pMemoryMap->InsertWriteMap(0x12000000, 0x12FFFFFF, std::bind(&CSubSystem::IOPortWriteHandler, this, PLACEHOLDER_1, PLACEHOLDER_2), 0x07);
+
+		//Instruction map
+		m_EE.m_pMemoryMap->InsertInstructionMap(0x00000000, PS2::EE_RAM_SIZE - 1, m_ram, 0x00);
+		m_EE.m_pMemoryMap->InsertInstructionMap(PS2::EE_BIOS_ADDR, PS2::EE_BIOS_ADDR + PS2::EE_BIOS_SIZE - 1, m_bios, 0x01);
+
+		m_EE.m_pArch = &m_EEArch;
+		m_EE.m_pCOP[0] = &m_COP_SCU;
+		m_EE.m_pCOP[1] = &m_COP_FPU;
+		m_EE.m_pCOP[2] = &m_COP_VU;
+
+		m_EE.m_pAddrTranslator = CPS2OS::TranslateAddress;
+	}
+
+	//Vector Unit 0 context setup
+	{
+		m_VU0.m_executor = std::make_unique<CVuExecutor>(m_VU0, PS2::MICROMEM0SIZE);
+
+		m_VU0.m_pMemoryMap->InsertReadMap(0x00000000, 0x00000FFF, m_vuMem0, 0x01);
+		m_VU0.m_pMemoryMap->InsertReadMap(0x00001000, 0x00001FFF, m_vuMem0, 0x02);
+		m_VU0.m_pMemoryMap->InsertReadMap(0x00002000, 0x00002FFF, m_vuMem0, 0x03);
+		m_VU0.m_pMemoryMap->InsertReadMap(0x00003000, 0x00003FFF, m_vuMem0, 0x04);
+		m_VU0.m_pMemoryMap->InsertReadMap(0x00004000, 0x00008FFF, std::bind(&CSubSystem::Vu0IoPortReadHandler, this, PLACEHOLDER_1), 0x05);
+
+		m_VU0.m_pMemoryMap->InsertWriteMap(0x00000000, 0x00000FFF, m_vuMem0, 0x01);
+		m_VU0.m_pMemoryMap->InsertWriteMap(0x00001000, 0x00001FFF, m_vuMem0, 0x02);
+		m_VU0.m_pMemoryMap->InsertWriteMap(0x00002000, 0x00002FFF, m_vuMem0, 0x03);
+		m_VU0.m_pMemoryMap->InsertWriteMap(0x00003000, 0x00003FFF, m_vuMem0, 0x04);
+		m_VU0.m_pMemoryMap->InsertWriteMap(0x00004000, 0x00008FFF, std::bind(&CSubSystem::Vu0IoPortWriteHandler, this, PLACEHOLDER_1, PLACEHOLDER_2), 0x05);
+
+		m_VU0.m_pMemoryMap->InsertInstructionMap(0x00000000, 0x00000FFF, m_microMem0, 0x00);
+
+		m_VU0.m_pArch = &m_MAVU0;
+		m_VU0.m_pAddrTranslator = CMIPS::TranslateAddress64;
+	}
+
+	//Vector Unit 1 context setup
+	{
+		m_VU1.m_executor = std::make_unique<CVuExecutor>(m_VU1, PS2::MICROMEM1SIZE);
+
+		m_VU1.m_pMemoryMap->InsertReadMap(0x00000000, 0x00003FFF, m_vuMem1, 0x00);
+		m_VU1.m_pMemoryMap->InsertReadMap(0x00008000, 0x00008FFF, std::bind(&CSubSystem::Vu1IoPortReadHandler, this, PLACEHOLDER_1), 0x01);
+
+
+==================== GSH_OpenGL_Shader.cpp (encabezados GLSL ES) (Source\gs\GSH_OpenGL\GSH_OpenGL_Shader.cpp : 1-120) ====================
+#include "GSH_OpenGL.h"
+#include <assert.h>
+#include <sstream>
+
+#ifdef GLES_COMPATIBILITY
+#define GLSL_VERSION "#version 300 es"
+#else
+#define GLSL_VERSION "#version 150"
+#endif
+
+static const char* s_andFunction =
+    "float and(int a, int b)\r\n"
+    "{\r\n"
+    "	int r = 0;\r\n"
+    "	int ha, hb;\r\n"
+    "	\r\n"
+    "	int m = int(min(float(a), float(b)));\r\n"
+    "	\r\n"
+    "	for(int k = 1; k <= m; k *= 2)\r\n"
+    "	{\r\n"
+    "		ha = a / 2;\r\n"
+    "		hb = b / 2;\r\n"
+    "		if(((a - ha * 2) != 0) && ((b - hb * 2) != 0))\r\n"
+    "		{\r\n"
+    "			r += k;\r\n"
+    "		}\r\n"
+    "		a = ha;\r\n"
+    "		b = hb;\r\n"
+    "	}\r\n"
+    "	\r\n"
+    "	return float(r);\r\n"
+    "}\r\n";
+
+static const char* s_orFunction =
+    "float or(int a, int b)\r\n"
+    "{\r\n"
+    "	int r = 0;\r\n"
+    "	int ha, hb;\r\n"
+    "	\r\n"
+    "	int m = int(max(float(a), float(b)));\r\n"
+    "	\r\n"
+    "	for(int k = 1; k <= m; k *= 2)\r\n"
+    "	{\r\n"
+    "		ha = a / 2;\r\n"
+    "		hb = b / 2;\r\n"
+    "		if(((a - ha * 2) != 0) || ((b - hb * 2) != 0))\r\n"
+    "		{\r\n"
+    "			r += k;\r\n"
+    "		}\r\n"
+    "		a = ha;\r\n"
+    "		b = hb;\r\n"
+    "	}\r\n"
+    "	\r\n"
+    "	return float(r);\r\n"
+    "}\r\n";
+
+Framework::OpenGl::ProgramPtr CGSH_OpenGL::GenerateShader(const SHADERCAPS& caps)
+{
+	auto vertexShader = GenerateVertexShader(caps);
+	auto fragmentShader = GenerateFragmentShader(caps);
+
+	auto result = std::make_shared<Framework::OpenGl::CProgram>();
+
+	result->AttachShader(vertexShader);
+	result->AttachShader(fragmentShader);
+
+	glBindAttribLocation(*result, static_cast<GLuint>(PRIM_VERTEX_ATTRIB::POSITION), "a_position");
+	glBindAttribLocation(*result, static_cast<GLuint>(PRIM_VERTEX_ATTRIB::DEPTH), "a_depth");
+	glBindAttribLocation(*result, static_cast<GLuint>(PRIM_VERTEX_ATTRIB::COLOR), "a_color");
+	glBindAttribLocation(*result, static_cast<GLuint>(PRIM_VERTEX_ATTRIB::TEXCOORD), "a_texCoord");
+	glBindAttribLocation(*result, static_cast<GLuint>(PRIM_VERTEX_ATTRIB::FOG), "a_fog");
+
+#ifdef USE_DUALSOURCE_BLENDING
+	glBindFragDataLocationIndexed(*result, 0, 0, "fragColor");
+	glBindFragDataLocationIndexed(*result, 0, 1, "blendColor");
+#endif
+
+	FRAMEWORK_MAYBE_UNUSED bool linkResult = result->Link();
+	assert(linkResult);
+
+	CHECKGLERROR();
+
+	return result;
+}
+
+Framework::OpenGl::CShader CGSH_OpenGL::GenerateVertexShader(const SHADERCAPS& caps)
+{
+	std::stringstream shaderBuilder;
+	shaderBuilder << GLSL_VERSION << std::endl;
+
+	shaderBuilder << "layout(std140) uniform VertexParams" << std::endl;
+	shaderBuilder << "{" << std::endl;
+	shaderBuilder << "	mat4 g_projMatrix;" << std::endl;
+	shaderBuilder << "	mat4 g_texMatrix;" << std::endl;
+	shaderBuilder << "};" << std::endl;
+
+	shaderBuilder << "in vec2 a_position;" << std::endl;
+	shaderBuilder << "in uint a_depth;" << std::endl;
+	shaderBuilder << "in vec4 a_color;" << std::endl;
+	shaderBuilder << "in vec3 a_texCoord;" << std::endl;
+
+	shaderBuilder << "out float v_depth;" << std::endl;
+	shaderBuilder << "out vec4 v_color;" << std::endl;
+	shaderBuilder << "out vec3 v_texCoord;" << std::endl;
+	if(caps.hasFog)
+	{
+		shaderBuilder << "in float a_fog;" << std::endl;
+		shaderBuilder << "out float v_fog;" << std::endl;
+	}
+
+	shaderBuilder << "void main()" << std::endl;
+	shaderBuilder << "{" << std::endl;
+	shaderBuilder << "	vec4 texCoord = g_texMatrix * vec4(a_texCoord, 1);" << std::endl;
+	shaderBuilder << "	v_depth = float(a_depth) / 4294967296.0;" << std::endl;
+	shaderBuilder << "	v_color = a_color;" << std::endl;
+	shaderBuilder << "	v_texCoord = texCoord.xyz;" << std::endl;
+	if(caps.hasFog)
+	{
+		shaderBuilder << "	v_fog = a_fog;" << std::endl;
+	}

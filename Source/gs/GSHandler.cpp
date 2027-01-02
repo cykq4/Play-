@@ -114,6 +114,7 @@ CGSHandler::CGSHandler(bool gsThreaded)
 		for(uint32 s = 0; s < 32; s++)
 		{
 			m_batchRing[s].digestedWrites.reserve(REGISTERWRITEBUFFER_SIZE);
+		m_batchRing[s].rawWrites.reserve(REGISTERWRITEBUFFER_SIZE);
 		}
 		for(unsigned int i = 0; i < 3; i++)
 		{
@@ -587,6 +588,7 @@ void CGSHandler::Finish(bool forceWait)
 
 void CGSHandler::Flip(uint32 flags)
 {
+	while(m_nextConsumeSeq != m_nextBatchSeq.load(std::memory_order_acquire)) { std::this_thread::yield(); }
 	bool waitForCompletion = (flags & FLIP_FLAG_WAIT) != 0;
 	bool force = (flags & FLIP_FLAG_FORCE) != 0;
 	SendGSCall(
@@ -643,6 +645,7 @@ uint64 CGSHandler::GetBUSDIR() const
 
 void CGSHandler::FeedImageData(const void* data, uint32 length)
 {
+	while(m_nextConsumeSeq != m_nextBatchSeq.load(std::memory_order_acquire)) { std::this_thread::yield(); }
 	assert(m_writeBufferProcessIndex == m_writeBufferSize);
 	SubmitWriteBuffer();
 
@@ -672,6 +675,7 @@ void CGSHandler::FeedImageData(const void* data, uint32 length)
 
 void CGSHandler::ReadImageData(void* data, uint32 length)
 {
+	while(m_nextConsumeSeq != m_nextBatchSeq.load(std::memory_order_acquire)) { std::this_thread::yield(); }
 	assert(m_writeBufferProcessIndex == m_writeBufferSize);
 	SubmitWriteBuffer();
 	SendGSCall([this, data, length]() { ReadImageDataImpl(data, length); }, true);
@@ -756,8 +760,7 @@ void CGSHandler::SubmitWriteBuffer()
 		std::this_thread::yield();
 	}
 	slot.seqId = seq;
-	slot.rawStart = bufferStart;
-	slot.rawEnd = bufferEnd;
+	slot.rawWrites.assign(bufferStart, bufferEnd);
 	slot.state.store(1, std::memory_order_release);
 	SendGSCall([]() {});
 
@@ -2225,7 +2228,9 @@ void CGSHandler::DigestWorkerProc(unsigned int workerIndex)
 			if(m_nextClaimSeq.compare_exchange_weak(seq, seq + 1, std::memory_order_acq_rel, std::memory_order_relaxed))
 			{
 				slot.digestedWrites.clear();
-				for(const auto* w = slot.rawStart; w != slot.rawEnd; ++w)
+				for(const auto& item : slot.rawWrites)
+				{
+					const auto* w = &item;
 				{
 					uint8 reg = w->first;
 					bool isFifoOrSpecial = (reg >= 0x40) || (reg == GS_REG_HWREG) || (reg == GS_REG_XYZ2) || (reg == GS_REG_XYZ3) || (reg == GS_REG_XYZF2) || (reg == GS_REG_XYZF3);
@@ -2237,6 +2242,7 @@ void CGSHandler::DigestWorkerProc(unsigned int workerIndex)
 					{
 						slot.digestedWrites.push_back(*w);
 					}
+				}
 				}
 				slot.state.store(2, std::memory_order_release);
 				SendGSCall([]() {});

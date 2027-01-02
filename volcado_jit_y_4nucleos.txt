@@ -1,0 +1,1430 @@
+﻿
+=== ARCHIVOS EN deps\CodeGen\src ===
+
+Name                           
+----                           
+AArch32Assembler.cpp           
+AArch64Assembler.cpp           
+CoffObjectFile.cpp             
+Jitter.cpp                     
+Jitter_CodeGen.cpp             
+Jitter_CodeGenFactory.cpp      
+Jitter_CodeGen_AArch32.cpp     
+Jitter_CodeGen_AArch32_64.cpp  
+Jitter_CodeGen_AArch32_Div.h   
+Jitter_CodeGen_AArch32_Fpu.cpp 
+Jitter_CodeGen_AArch32_Md.cpp  
+Jitter_CodeGen_AArch64.cpp     
+Jitter_CodeGen_AArch64_64.cpp  
+Jitter_CodeGen_AArch64_Fpu.cpp 
+Jitter_CodeGen_AArch64_Md.cpp  
+Jitter_CodeGen_Wasm.cpp        
+Jitter_CodeGen_Wasm_64.cpp     
+Jitter_CodeGen_Wasm_Fpu.cpp    
+Jitter_CodeGen_Wasm_LoadStore.h
+Jitter_CodeGen_Wasm_Md.cpp     
+Jitter_CodeGen_x86.cpp         
+Jitter_CodeGen_x86_32.cpp      
+Jitter_CodeGen_x86_64.cpp      
+Jitter_CodeGen_x86_Alu.h       
+Jitter_CodeGen_x86_Div.h       
+Jitter_CodeGen_x86_Fpu.cpp     
+Jitter_CodeGen_x86_Fpu_Avx.cpp 
+Jitter_CodeGen_x86_Fpu_Sse.cpp 
+Jitter_CodeGen_x86_Md.cpp      
+Jitter_CodeGen_x86_Md_Avx.cpp  
+Jitter_CodeGen_x86_Md_Sse.cpp  
+Jitter_CodeGen_x86_Mul.h       
+Jitter_CodeGen_x86_Shift.h     
+Jitter_Optimize.cpp            
+Jitter_RegAlloc.cpp            
+Jitter_Statement.cpp           
+Jitter_SymbolTable.cpp         
+LiteralPool.cpp                
+MachoObjectFile.cpp            
+MemoryFunction.cpp             
+ObjectFile.cpp                 
+WasmModuleBuilder.cpp          
+X86Assembler.cpp               
+X86Assembler_Avx.cpp           
+X86Assembler_Fpu.cpp           
+X86Assembler_Sse.cpp           
+X86CpuFeatures.cpp             
+
+
+
+==================== Jitter_Symbol.h (tipos de operandos) (deps\CodeGen\include\Jitter_Symbol.h) ====================
+#pragma once
+
+#include "Types.h"
+#include <memory>
+#include <string>
+#include <cassert>
+#include <cstdlib>
+#include <cstdint>
+
+namespace Jitter
+{
+	enum SYM_TYPE
+	{
+		SYM_CONTEXT,
+
+		SYM_CONSTANT,
+		SYM_CONSTANTPTR,
+		SYM_RELATIVE,
+		SYM_TEMPORARY,
+		SYM_REGISTER,
+
+		SYM_REL_REFERENCE,
+		SYM_TMP_REFERENCE,
+		SYM_REG_REFERENCE,
+
+		SYM_RELATIVE64,
+		SYM_TEMPORARY64,
+		SYM_CONSTANT64,
+
+		SYM_RELATIVE128,
+		SYM_TEMPORARY128,
+		SYM_REGISTER128,
+
+		SYM_TEMPORARY256,
+
+		SYM_FP_RELATIVE32,
+		SYM_FP_TEMPORARY32,
+		SYM_FP_REGISTER32,
+	};
+
+	class CSymbol
+	{
+	public:
+		CSymbol(SYM_TYPE type, uint32 valueLow, uint32 valueHigh)
+		    : m_type(type)
+		    , m_valueLow(valueLow)
+		    , m_valueHigh(valueHigh)
+		{
+		}
+
+		std::string ToString() const
+		{
+			switch(m_type)
+			{
+			case SYM_CONTEXT:
+				return "CTX";
+				break;
+			case SYM_CONSTANT:
+				return std::to_string(m_valueLow);
+				break;
+			case SYM_CONSTANTPTR:
+				return std::to_string(GetConstantPtr());
+				break;
+			case SYM_RELATIVE:
+				return "REL[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_TEMPORARY:
+				return "TMP[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_REL_REFERENCE:
+				return "REL&[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_TMP_REFERENCE:
+				return "TMP&[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_REG_REFERENCE:
+				return "REG&[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_CONSTANT64:
+				return "CST64[" + std::to_string(m_valueLow) + ", " + std::to_string(m_valueHigh) + "]";
+				break;
+			case SYM_TEMPORARY64:
+				return "TMP64[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_RELATIVE64:
+				return "REL64[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_REGISTER:
+				return "REG[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_FP_RELATIVE32:
+				return "FPREL32[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_FP_TEMPORARY32:
+				return "FPTMP32[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_FP_REGISTER32:
+				return "FPREG32[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_RELATIVE128:
+				return "REL128[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_TEMPORARY128:
+				return "TMP128[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_REGISTER128:
+				return "REG128[" + std::to_string(m_valueLow) + "]";
+				break;
+			case SYM_TEMPORARY256:
+				return "TMP256[" + std::to_string(m_valueLow) + "]";
+				break;
+			default:
+				return "";
+				break;
+			}
+		}
+
+		int GetSize() const
+		{
+			switch(m_type)
+
+==================== Jitter_Statement.h (lista de OP_) (deps\CodeGen\include\Jitter_Statement.h) ====================
+#pragma once
+
+#include <list>
+#include <functional>
+#include "Jitter_SymbolRef.h"
+
+namespace Jitter
+{
+	enum OPERATION
+	{
+		OP_NOP = 0,
+		OP_MOV,
+
+		OP_ADD,
+		OP_SUB,
+		OP_CMP,
+		OP_SELECT,
+
+		OP_CMPSELECT_P1,
+		OP_CMPSELECT_P2,
+
+		OP_AND,
+		OP_OR,
+		OP_XOR,
+		OP_NOT,
+
+		OP_SRA,
+		OP_SRL,
+		OP_SLL,
+
+		OP_MUL,
+		OP_MULS,
+		OP_DIV,
+		OP_DIVS,
+
+		OP_LZC,
+
+		OP_RELTOREF,
+		OP_ADDREF,
+		OP_ISREFNULL,
+		OP_LOADFROMREF,
+		OP_LOAD8FROMREF,
+		OP_LOAD16FROMREF,
+		OP_STOREATREF,
+		OP_STORE8ATREF,
+		OP_STORE16ATREF,
+
+		OP_ADD64,
+		OP_SUB64,
+		OP_AND64,
+		OP_CMP64,
+		OP_MERGETO64,
+		OP_EXTLOW64,
+		OP_EXTHIGH64,
+		OP_SRA64,
+		OP_SRL64,
+		OP_SLL64,
+
+		OP_MERGETO256,
+
+		OP_MD_MOV_MASKED,
+		OP_MD_LOADFROMREF_MASKED,
+		OP_MD_STOREATREF_MASKED,
+
+		OP_MD_ADD_B,
+		OP_MD_ADD_H,
+		OP_MD_ADD_W,
+
+		OP_MD_ADDSS_B,
+		OP_MD_ADDSS_H,
+		OP_MD_ADDSS_W,
+
+		OP_MD_ADDUS_B,
+		OP_MD_ADDUS_H,
+		OP_MD_ADDUS_W,
+
+		OP_MD_SUB_B,
+		OP_MD_SUB_H,
+		OP_MD_SUB_W,
+
+		OP_MD_SUBSS_B,
+		OP_MD_SUBSS_H,
+		OP_MD_SUBSS_W,
+
+		OP_MD_SUBUS_B,
+		OP_MD_SUBUS_H,
+		OP_MD_SUBUS_W,
+
+		OP_MD_CLAMP_S,
+
+		OP_MD_CMPEQ_B,
+		OP_MD_CMPEQ_H,
+		OP_MD_CMPEQ_W,
+		OP_MD_CMPGT_B,
+		OP_MD_CMPGT_H,
+		OP_MD_CMPGT_W,
+
+		OP_MD_MIN_H,
+		OP_MD_MIN_W,
+		OP_MD_MAX_H,
+		OP_MD_MAX_W,
+
+		OP_MD_AND,
+		OP_MD_BITSELECT,
+		OP_MD_OR,
+		OP_MD_XOR,
+		OP_MD_NOT,
+
+		OP_MD_SRLH,
+		OP_MD_SRAH,
+		OP_MD_SLLH,
+
+		OP_MD_SRLW,
+		OP_MD_SRAW,
+		OP_MD_SLLW,
+
+		OP_MD_SRL256,
+
+		OP_MD_MAKECLIP,
+		OP_MD_MAKESZ,
+
+		OP_MD_TOINT32_TRUNC_S,
+		OP_MD_TOSINGLE_I32,
+
+		OP_MD_EXPAND_W,
+
+		OP_MD_UNPACK_LOWER_BH,
+		OP_MD_UNPACK_LOWER_HW,
+		OP_MD_UNPACK_LOWER_WD,
+
+		OP_MD_UNPACK_UPPER_BH,
+		OP_MD_UNPACK_UPPER_HW,
+		OP_MD_UNPACK_UPPER_WD,
+
+		OP_MD_PACK_HB,
+		OP_MD_PACK_WH,
+
+		OP_MD_ADD_S,
+		OP_MD_SUB_S,
+		OP_MD_MUL_S,
+		OP_MD_DIV_S,
+		OP_MD_ABS_S,
+		OP_MD_NEG_S,
+		OP_MD_MIN_S,
+		OP_MD_MAX_S,
+
+		OP_MD_CMPLT_S,
+		OP_MD_CMPGT_S,
+
+		OP_FP_ADD_S,
+		OP_FP_SUB_S,
+		OP_FP_MUL_S,
+		OP_FP_DIV_S,
+		OP_FP_SQRT_S,
+		OP_FP_RSQRT_S,
+		OP_FP_RCPL_S,
+		OP_FP_ABS_S,
+		OP_FP_NEG_S,
+		OP_FP_MAX_S,
+		OP_FP_MIN_S,
+		OP_FP_CMP_S,
+		OP_FP_CLAMP_S,
+
+		OP_FP_TOINT32_TRUNC_S,
+		OP_FP_TOSINGLE_I32,
+
+		OP_FP_SETROUNDINGMODE,
+
+		OP_FP_LDCST, //This is needed to avoid propagation of constants to fp operations.
+
+		OP_PARAM,
+		OP_PARAM_RET,
+		OP_CALL,
+		OP_RETVAL,
+		OP_JMP,
+		OP_CONDJMP,
+		OP_EXTERNJMP,     //Pass control to another function with same signature (void (*)(void*)) and same input parameter
+		OP_EXTERNJMP_DYN, //Same as above, but destination can be changed at run time, cannot be used in AOT mode
+		OP_GOTO,
+		OP_BREAK,
+
+		OP_LABEL,
+	};
+
+	enum CONDITION
+	{
+		CONDITION_NEVER = 0,
+		CONDITION_EQ,
+		CONDITION_NE,
+		CONDITION_BL,
+		CONDITION_BE,
+		CONDITION_AB,
+		CONDITION_AE,
+		CONDITION_LT,
+		CONDITION_LE,
+		CONDITION_GT,
+		CONDITION_GE,
+	};
+
+	struct STATEMENT
+	{
+	public:
+		STATEMENT()
+		    : op(OP_NOP)
+		    , jmpBlock(-1)
+		    , jmpCondition(CONDITION_NEVER)
+		{
+		}
+
+		OPERATION op;
+		SymbolRefPtr src1;
+		SymbolRefPtr src2;
+		SymbolRefPtr src3;
+		SymbolRefPtr dst;
+		uint32 jmpBlock;
+		CONDITION jmpCondition;
+
+		template <typename F>
+		void VisitOperands(const F& visitor)
+		{
+			if(dst) visitor(dst, true);
+			if(src1) visitor(src1, false);
+			if(src2) visitor(src2, false);
+			if(src3) visitor(src3, false);
+		}
+
+		template <typename F>
+		void VisitOperands(const F& visitor) const
+		{
+			if(dst) visitor(dst, true);
+			if(src1) visitor(src1, false);
+			if(src2) visitor(src2, false);
+			if(src3) visitor(src3, false);
+		}
+
+		template <typename F>
+		void VisitDestination(const F& visitor) const
+		{
+			if(dst) visitor(dst, true);
+		}
+
+		template <typename F>
+		void VisitSources(const F& visitor)
+		{
+			if(src1) visitor(src1, false);
+			if(src2) visitor(src2, false);
+			if(src3) visitor(src3, false);
+		}
+
+		template <typename F>
+
+==================== AArch32 tabla base (deps\CodeGen\src\Jitter_CodeGen_AArch32.cpp) ====================
+	{ OP_CMP, MATCH_ANY, MATCH_ANY, MATCH_ANY,      MATCH_NIL, &CCodeGen_AArch32::Emit_Cmp_AnyAnyAny },
+
+	{ OP_SELECT, MATCH_VARIABLE, MATCH_VARIABLE, MATCH_ANY, MATCH_ANY, &CCodeGen_AArch32::Emit_Select_VarVarAnyAny },
+	
+	{ OP_CMPSELECT_P1, MATCH_NIL,      MATCH_ANY, MATCH_VARIABLE, MATCH_NIL, &CCodeGen_AArch32::Emit_CmpSelectP1_AnyVar    },
+	{ OP_CMPSELECT_P2, MATCH_VARIABLE, MATCH_ANY, MATCH_ANY,      MATCH_NIL, &CCodeGen_AArch32::Emit_CmpSelectP2_VarAnyAny },
+
+	{ OP_NOT, MATCH_REGISTER, MATCH_REGISTER, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Not_RegReg },
+	{ OP_NOT, MATCH_MEMORY,   MATCH_REGISTER, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Not_MemReg },
+	{ OP_NOT, MATCH_MEMORY,   MATCH_MEMORY,   MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Not_MemMem },
+	
+	{ OP_DIV,  MATCH_TEMPORARY64, MATCH_ANY, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_DivTmp64AnyAny<false> },
+	{ OP_DIVS, MATCH_TEMPORARY64, MATCH_ANY, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_DivTmp64AnyAny<true>  },
+	
+	{ OP_MUL,  MATCH_TEMPORARY64, MATCH_ANY, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_MulTmp64AnyAny<false> },
+	{ OP_MULS, MATCH_TEMPORARY64, MATCH_ANY, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_MulTmp64AnyAny<true>  },
+
+	{ OP_RELTOREF, MATCH_VAR_REF, MATCH_CONSTANT, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_RelToRef_VarCst },
+
+	{ OP_ADDREF, MATCH_VAR_REF, MATCH_VAR_REF, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_AddRef_VarVarAny },
+	
+	{ OP_ISREFNULL, MATCH_VARIABLE, MATCH_VAR_REF, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_IsRefNull_VarVar },
+
+	{ OP_LOADFROMREF, MATCH_VARIABLE, MATCH_VAR_REF, MATCH_NIL,   MATCH_NIL, &CCodeGen_AArch32::Emit_LoadFromRef_VarVar    },
+	{ OP_LOADFROMREF, MATCH_VARIABLE, MATCH_VAR_REF, MATCH_ANY32, MATCH_NIL, &CCodeGen_AArch32::Emit_LoadFromRef_VarVarAny },
+
+	{ OP_LOADFROMREF, MATCH_VAR_REF, MATCH_VAR_REF, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_LoadFromRef_Ref_VarVar },
+	{ OP_LOADFROMREF, MATCH_VAR_REF, MATCH_VAR_REF, MATCH_ANY32, MATCH_NIL, &CCodeGen_AArch32::Emit_LoadFromRef_Ref_VarVarAny },
+
+	{ OP_LOAD8FROMREF, MATCH_VARIABLE, MATCH_VAR_REF, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Load8FromRef_MemVar },
+	{ OP_LOAD8FROMREF, MATCH_VARIABLE, MATCH_VAR_REF, MATCH_ANY32, MATCH_NIL, &CCodeGen_AArch32::Emit_Load8FromRef_MemVarAny },
+
+	{ OP_LOAD16FROMREF, MATCH_VARIABLE, MATCH_VAR_REF, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Load16FromRef_MemVar },
+	{ OP_LOAD16FROMREF, MATCH_VARIABLE, MATCH_VAR_REF, MATCH_ANY32, MATCH_NIL, &CCodeGen_AArch32::Emit_Load16FromRef_MemVarAny },
+
+	{ OP_STOREATREF, MATCH_NIL, MATCH_VAR_REF, MATCH_ANY32, MATCH_NIL, &CCodeGen_AArch32::Emit_StoreAtRef_VarAny },
+	{ OP_STOREATREF, MATCH_NIL, MATCH_VAR_REF, MATCH_ANY32, MATCH_ANY32, &CCodeGen_AArch32::Emit_StoreAtRef_VarAnyAny },
+
+	{ OP_STORE8ATREF, MATCH_NIL, MATCH_VAR_REF, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_Store8AtRef_VarAny },
+	{ OP_STORE8ATREF, MATCH_NIL, MATCH_VAR_REF, MATCH_ANY, MATCH_ANY32, &CCodeGen_AArch32::Emit_Store8AtRef_VarAnyAny },
+
+	{ OP_STORE16ATREF, MATCH_NIL, MATCH_VAR_REF, MATCH_ANY, MATCH_NIL, &CCodeGen_AArch32::Emit_Store16AtRef_VarAny },
+	{ OP_STORE16ATREF, MATCH_NIL, MATCH_VAR_REF, MATCH_ANY, MATCH_ANY32, &CCodeGen_AArch32::Emit_Store16AtRef_VarAnyAny },
+
+	{ OP_MOV, MATCH_NIL, MATCH_NIL, MATCH_NIL, MATCH_NIL, nullptr },
+};
+// clang-format on
+
+CCodeGen_AArch32::CCodeGen_AArch32()
+{
+#ifdef __ANDROID__
+	auto cpuFeatures = android_getCpuFeatures();
+	if(cpuFeatures & ANDROID_CPU_ARM_FEATURE_IDIV_ARM)
+	{
+		m_hasIntegerDiv = true;
+	}
+#endif
+
+	InsertMatchers(g_constMatchers);
+	InsertMatchers(g_64ConstMatchers);
+	InsertMatchers(g_fpuConstMatchers);
+	InsertMatchers(g_mdConstMatchers);
+}
+
+void CCodeGen_AArch32::SetPlatformAbi(PLATFORM_ABI platformAbi)
+{
+	m_platformAbi = platformAbi;
+}
+
+unsigned int CCodeGen_AArch32::GetAvailableRegisterCount() const
+{
+	return MAX_REGISTERS;
+}
+
+unsigned int CCodeGen_AArch32::GetAvailableMdRegisterCount() const
+{
+	return 0;
+}
+
+bool CCodeGen_AArch32::Has128BitsCallOperands() const
+{
+	return true;
+}
+
+bool CCodeGen_AArch32::CanHold128BitsReturnValueInRegisters() const
+{
+	return false;
+}
+
+bool CCodeGen_AArch32::SupportsExternalJumps() const
+{
+	return true;
+}
+
+bool CCodeGen_AArch32::SupportsCmpSelect() const
+{
+	return true;
+}
+
+uint32 CCodeGen_AArch32::GetPointerSize() const
+{
+	return 4;
+}
+
+void CCodeGen_AArch32::SetStream(Framework::CStream* stream)
+{
+	m_stream = stream;
+	m_assembler.SetStream(stream);
+}
+
+void CCodeGen_AArch32::RegisterExternalSymbols(CObjectFile* objectFile) const
+{
+	objectFile->AddExternalSymbol("_CodeGen_AArch32_div_unsigned", reinterpret_cast<uintptr_t>(&CodeGen_AArch32_div_unsigned));
+	objectFile->AddExternalSymbol("_CodeGen_AArch32_div_signed", reinterpret_cast<uintptr_t>(&CodeGen_AArch32_div_signed));
+	objectFile->AddExternalSymbol("_CodeGen_AArch32_mod_unsigned", reinterpret_cast<uintptr_t>(&CodeGen_AArch32_mod_unsigned));
+	objectFile->AddExternalSymbol("_CodeGen_AArch32_mod_signed", reinterpret_cast<uintptr_t>(&CodeGen_AArch32_mod_signed));
+}
+
+void CCodeGen_AArch32::GenerateCode(const StatementList& statements, unsigned int stackSize)
+{
+	//Align stack size (must be aligned on 16 bytes boundary)
+	m_stackSize = (stackSize + 0xF) & ~0xF;
+
+	m_registerSave = GetSavedRegisterList(GetRegisterUsage(statements));
+
+	Emit_Prolog();
+
+	for(const auto& statement : statements)
+	{
+		bool found = false;
+		auto begin = m_matchers.lower_bound(statement.op);
+		auto end = m_matchers.upper_bound(statement.op);
+
+		for(auto matchIterator(begin); matchIterator != end; matchIterator++)
+		{
+			const MATCHER& matcher(matchIterator->second);
+			if(!SymbolMatches(matcher.dstType, statement.dst)) continue;
+			if(!SymbolMatches(matcher.src1Type, statement.src1)) continue;
+			if(!SymbolMatches(matcher.src2Type, statement.src2)) continue;
+			if(!SymbolMatches(matcher.src3Type, statement.src3)) continue;
+			matcher.emitter(statement);
+			found = true;
+			break;
+		}
+		assert(found);
+		if(!found)
+		{
+#ifdef __ANDROID__
+			__android_log_print(ANDROID_LOG_ERROR, "PlayJIT", "Missing AArch32 emitter op=%d dst=%d src1=%d src2=%d src3=%d", static_cast<int>(statement.op), statement.dst ? static_cast<int>(statement.dst->type) : -1, statement.src1 ? static_cast<int>(statement.src1->type) : -1, statement.src2 ? static_cast<int>(statement.src2->type) : -1, statement.src3 ? static_cast<int>(statement.src3->type) : -1);
+#endif
+			throw std::runtime_error("No suitable emitter found for statement.");
+		}
+	}
+
+	Emit_Epilog();
+	m_assembler.Bx(CAArch32Assembler::rLR);
+
+	m_assembler.ResolveLabelReferences();
+	m_assembler.ClearLabels();
+	m_assembler.ResolveLiteralReferences();
+
+==================== AArch64 tabla base (deps\CodeGen\src\Jitter_CodeGen_AArch64.cpp) ====================
+	{ OP_LOADFROMREF,    MATCH_VARIABLE,       MATCH_VAR_REF,        MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_LoadFromRef_VarVar                  },
+	{ OP_LOADFROMREF,    MATCH_VARIABLE,       MATCH_VAR_REF,        MATCH_ANY32,         MATCH_NIL,      &CCodeGen_AArch64::Emit_LoadFromRef_VarVarAny               },
+
+	{ OP_LOADFROMREF,    MATCH_VAR_REF,        MATCH_VAR_REF,        MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_LoadFromRef_Ref_VarVar              },
+	{ OP_LOADFROMREF,    MATCH_VAR_REF,        MATCH_VAR_REF,        MATCH_ANY32,         MATCH_NIL,      &CCodeGen_AArch64::Emit_LoadFromRef_Ref_VarVarAny           },
+
+	{ OP_LOAD8FROMREF,   MATCH_VARIABLE,       MATCH_VAR_REF,        MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Load8FromRef_MemVar                 },
+	{ OP_LOAD8FROMREF,   MATCH_VARIABLE,       MATCH_VAR_REF,        MATCH_ANY32,         MATCH_NIL,      &CCodeGen_AArch64::Emit_Load8FromRef_MemVarAny              },
+	
+	{ OP_LOAD16FROMREF,  MATCH_VARIABLE,       MATCH_VAR_REF,        MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Load16FromRef_MemVar                },
+	{ OP_LOAD16FROMREF,  MATCH_VARIABLE,       MATCH_VAR_REF,        MATCH_ANY32,         MATCH_NIL,      &CCodeGen_AArch64::Emit_Load16FromRef_MemVarAny             },
+
+	{ OP_STOREATREF,     MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY32,         MATCH_NIL,      &CCodeGen_AArch64::Emit_StoreAtRef_VarAny                   },
+	{ OP_STOREATREF,     MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY32,         MATCH_ANY32,    &CCodeGen_AArch64::Emit_StoreAtRef_VarAnyAny                },
+
+	{ OP_STORE8ATREF,    MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Store8AtRef_VarAny                  },
+	{ OP_STORE8ATREF,    MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY,           MATCH_ANY,      &CCodeGen_AArch64::Emit_Store8AtRef_VarAnyAny               },
+	
+	{ OP_STORE16ATREF,   MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Store16AtRef_VarAny                 },
+	{ OP_STORE16ATREF,   MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY,           MATCH_ANY,      &CCodeGen_AArch64::Emit_Store16AtRef_VarAnyAny              },
+
+	{ OP_PARAM,          MATCH_NIL,            MATCH_CONTEXT,        MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Ctx                           },
+	{ OP_PARAM,          MATCH_NIL,            MATCH_REGISTER,       MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Reg                           },
+	{ OP_PARAM,          MATCH_NIL,            MATCH_MEMORY,         MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Mem                           },
+	{ OP_PARAM,          MATCH_NIL,            MATCH_CONSTANT,       MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Cst                           },
+	{ OP_PARAM,          MATCH_NIL,            MATCH_MEMORY64,       MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Mem64                         },
+	{ OP_PARAM,          MATCH_NIL,            MATCH_CONSTANT64,     MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Cst64                         },
+	{ OP_PARAM,          MATCH_NIL,            MATCH_REGISTER128,    MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Reg128                        },
+	{ OP_PARAM,          MATCH_NIL,            MATCH_MEMORY128,      MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Param_Mem128                        },
+	
+	{ OP_CALL,           MATCH_NIL,            MATCH_CONSTANTPTR,    MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Call                                },
+	
+	{ OP_RETVAL,         MATCH_REGISTER,       MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_RetVal_Reg                          },
+	{ OP_RETVAL,         MATCH_TEMPORARY,      MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_RetVal_Tmp                          },
+	{ OP_RETVAL,         MATCH_MEMORY64,       MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_RetVal_Mem64                        },
+	{ OP_RETVAL,         MATCH_REGISTER128,    MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_RetVal_Reg128                       },
+	{ OP_RETVAL,         MATCH_MEMORY128,      MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_RetVal_Mem128                       },
+	
+	{ OP_EXTERNJMP,      MATCH_NIL,            MATCH_CONSTANTPTR,    MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_ExternJmp                           },
+	{ OP_EXTERNJMP_DYN,  MATCH_NIL,            MATCH_CONSTANTPTR,    MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_ExternJmpDynamic                    },
+
+	{ OP_JMP,            MATCH_NIL,            MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Jmp                                 },
+	
+	{ OP_CONDJMP,        MATCH_NIL,            MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_CondJmp_AnyVar                      },
+	{ OP_CONDJMP,        MATCH_NIL,            MATCH_VARIABLE,       MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_CondJmp_VarCst                      },
+	
+	{ OP_CONDJMP,        MATCH_NIL,            MATCH_VAR_REF,        MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_CondJmp_Ref_VarCst                  },
+	
+	{ OP_CMP,            MATCH_VARIABLE,       MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Cmp_VarAnyVar                       },
+	{ OP_CMP,            MATCH_VARIABLE,       MATCH_VARIABLE,       MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Cmp_VarVarCst                       },
+	
+	{ OP_SELECT,         MATCH_VARIABLE,       MATCH_VARIABLE,       MATCH_ANY,           MATCH_ANY,      &CCodeGen_AArch64::Emit_Select_VarVarAnyAny                 },
+
+	{ OP_CMPSELECT_P1,   MATCH_NIL,            MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_CmpSelectP1_AnyVar                  },
+	{ OP_CMPSELECT_P2,   MATCH_VARIABLE,       MATCH_ANY,            MATCH_ANY,           MATCH_NIL,      &CCodeGen_AArch64::Emit_CmpSelectP2_VarAnyAny               },
+	
+	{ OP_SLL,            MATCH_VARIABLE,       MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Shift_VarAnyVar<SHIFTOP_LSL>        },
+	{ OP_SRL,            MATCH_VARIABLE,       MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Shift_VarAnyVar<SHIFTOP_LSR>        },
+	{ OP_SRA,            MATCH_VARIABLE,       MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Shift_VarAnyVar<SHIFTOP_ASR>        },
+
+	{ OP_SLL,            MATCH_VARIABLE,       MATCH_VARIABLE,       MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Shift_VarVarCst<SHIFTOP_LSL>        },
+	{ OP_SRL,            MATCH_VARIABLE,       MATCH_VARIABLE,       MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Shift_VarVarCst<SHIFTOP_LSR>        },
+	{ OP_SRA,            MATCH_VARIABLE,       MATCH_VARIABLE,       MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_Shift_VarVarCst<SHIFTOP_ASR>        },
+	
+	LOGIC_CONST_MATCHERS(OP_AND, LOGICOP_AND)
+	LOGIC_CONST_MATCHERS(OP_OR,  LOGICOP_OR )
+	LOGIC_CONST_MATCHERS(OP_XOR, LOGICOP_XOR)
+
+	{ OP_ADD,            MATCH_VARIABLE,       MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_AddSub_VarAnyVar<ADDSUBOP_ADD>      },
+	{ OP_ADD,            MATCH_VARIABLE,       MATCH_VARIABLE,       MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_AddSub_VarVarCst<ADDSUBOP_ADD>      },
+	{ OP_SUB,            MATCH_VARIABLE,       MATCH_ANY,            MATCH_VARIABLE,      MATCH_NIL,      &CCodeGen_AArch64::Emit_AddSub_VarAnyVar<ADDSUBOP_SUB>      },
+	{ OP_SUB,            MATCH_VARIABLE,       MATCH_VARIABLE,       MATCH_CONSTANT,      MATCH_NIL,      &CCodeGen_AArch64::Emit_AddSub_VarVarCst<ADDSUBOP_SUB>      },
+	
+	{ OP_MUL,            MATCH_TEMPORARY64,    MATCH_ANY,            MATCH_ANY,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Mul_Tmp64AnyAny<false>              },
+	{ OP_MULS,           MATCH_TEMPORARY64,    MATCH_ANY,            MATCH_ANY,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Mul_Tmp64AnyAny<true>               },
+
+	{ OP_DIV,            MATCH_TEMPORARY64,    MATCH_ANY,            MATCH_ANY,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Div_Tmp64AnyAny<false>              },
+	{ OP_DIVS,           MATCH_TEMPORARY64,    MATCH_ANY,            MATCH_ANY,           MATCH_NIL,      &CCodeGen_AArch64::Emit_Div_Tmp64AnyAny<true>               },
+	
+	{ OP_LABEL,          MATCH_NIL,            MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      &CCodeGen_AArch64::MarkLabel                                },
+
+	{ OP_MOV,            MATCH_NIL,            MATCH_NIL,            MATCH_NIL,           MATCH_NIL,      nullptr                                                     },
+};
+// clang-format on
+
+CCodeGen_AArch64::CCodeGen_AArch64()
+{
+	const auto copyMatchers =
+	    [this](const CONSTMATCHER* constMatchers) {
+		    for(auto* constMatcher = constMatchers; constMatcher->emitter != nullptr; constMatcher++)
+		    {
+			    MATCHER matcher;
+			    matcher.op = constMatcher->op;
+			    matcher.dstType = constMatcher->dstType;
+			    matcher.src1Type = constMatcher->src1Type;
+			    matcher.src2Type = constMatcher->src2Type;
+			    matcher.src3Type = constMatcher->src3Type;
+			    matcher.emitter = std::bind(constMatcher->emitter, this, std::placeholders::_1);
+			    m_matchers.insert(MatcherMapType::value_type(matcher.op, matcher));
+		    }
+	    };
+
+	copyMatchers(g_constMatchers);
+	copyMatchers(g_64ConstMatchers);
+	copyMatchers(g_fpuConstMatchers);
+	copyMatchers(g_mdConstMatchers);
+}
+
+void CCodeGen_AArch64::SetGenerateRelocatableCalls(bool generateRelocatableCalls)
+{
+	m_generateRelocatableCalls = generateRelocatableCalls;
+}
+
+unsigned int CCodeGen_AArch64::GetAvailableRegisterCount() const
+{
+	return MAX_REGISTERS;
+}
+
+unsigned int CCodeGen_AArch64::GetAvailableMdRegisterCount() const
+{
+	return MAX_MDREGISTERS;
+}
+
+bool CCodeGen_AArch64::Has128BitsCallOperands() const
+{
+	return true;
+}
+
+bool CCodeGen_AArch64::CanHold128BitsReturnValueInRegisters() const
+{
+	return true;
+}
+
+bool CCodeGen_AArch64::SupportsExternalJumps() const
+{
+	return true;
+}
+
+bool CCodeGen_AArch64::SupportsCmpSelect() const
+{
+	return true;
+}
+
+uint32 CCodeGen_AArch64::GetPointerSize() const
+{
+	return 8;
+}
+
+void CCodeGen_AArch64::SetStream(Framework::CStream* stream)
+{
+	m_stream = stream;
+	m_assembler.SetStream(stream);
+}
+
+void CCodeGen_AArch64::RegisterExternalSymbols(CObjectFile* objectFile) const
+{
+}
+
+void CCodeGen_AArch64::GenerateCode(const StatementList& statements, unsigned int stackSize)
+{
+	m_nextTempRegister = 0;
+	ResetTempRegisterMdState();
+
+	//Align stack size (must be aligned on 16 bytes boundary)
+	stackSize = (stackSize + 0xF) & ~0xF;
+
+	m_registerSave = GetSavedRegisterList(GetRegisterUsage(statements));
+
+	Emit_Prolog(statements, stackSize);
+
+	for(const auto& statement : statements)
+	{
+		bool found = false;
+		auto begin = m_matchers.lower_bound(statement.op);
+		auto end = m_matchers.upper_bound(statement.op);
+
+		for(auto matchIterator(begin); matchIterator != end; matchIterator++)
+		{
+			const MATCHER& matcher(matchIterator->second);
+			if(!SymbolMatches(matcher.dstType, statement.dst)) continue;
+			if(!SymbolMatches(matcher.src1Type, statement.src1)) continue;
+			if(!SymbolMatches(matcher.src2Type, statement.src2)) continue;
+			if(!SymbolMatches(matcher.src3Type, statement.src3)) continue;
+			matcher.emitter(statement);
+			found = true;
+			break;
+		}
+		assert(found);
+		if(!found)
+		{
+			throw std::runtime_error("No suitable emitter found for statement.");
+		}
+	}
+
+	Emit_Epilog();
+	m_assembler.Ret();
+
+	m_assembler.ResolveLabelReferences();
+	m_assembler.ClearLabels();
+	m_assembler.ResolveLiteralReferences();
+
+==================== AArch32_Md tabla completa (deps\CodeGen\src\Jitter_CodeGen_AArch32_Md.cpp) ====================
+		m_assembler.Vcgt_F32(gtReg, src1Reg, boundReg);
+	}
+
+	//src1 < src3
+	{
+		LoadMemory128AddressInRegister(cstAddrReg, src3);
+		m_assembler.Vld1_32x4(boundReg, cstAddrReg);
+		m_assembler.Vcgt_F32(ltReg, boundReg, src1Reg);
+	}
+
+	auto dstReg = PrepareSymbolRegisterDef(dst, CAArch32Assembler::r0);
+
+	m_assembler.Adrl(cstAddrReg, lit1);
+	m_assembler.Vld1_32x4(boundReg, cstAddrReg);
+	m_assembler.Adrl(cstAddrReg, lit2);
+	m_assembler.Vtbl(
+	    static_cast<CAArch32Assembler::DOUBLE_REGISTER>(gtReg),
+	    static_cast<CAArch32Assembler::DOUBLE_REGISTER>(gtReg),
+	    static_cast<CAArch32Assembler::DOUBLE_REGISTER>(boundReg));
+	m_assembler.Vld1_32x4(boundReg, cstAddrReg);
+	m_assembler.Vand(gtReg, gtReg, boundReg);
+	m_assembler.Vpaddl_U8(ltReg, gtReg);
+	m_assembler.Vpaddl_U16(boundReg, ltReg);
+	m_assembler.Vpaddl_U32(gtReg, boundReg);
+	m_assembler.Vmov(dstReg, static_cast<CAArch32Assembler::DOUBLE_REGISTER>(gtReg), 0);
+
+	CommitSymbolRegister(dst, dstReg);
+}
+
+void CCodeGen_AArch32::Emit_Md_MakeSz_VarMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+
+	auto src1AddrReg = CAArch32Assembler::r0;
+	auto cstAddrReg = CAArch32Assembler::r1;
+	auto src1Reg = CAArch32Assembler::q0;
+	auto signReg = CAArch32Assembler::q1;
+	auto zeroReg = CAArch32Assembler::q2;
+	auto cstReg = CAArch32Assembler::q3;
+
+	static const LITERAL128 lit1(0x0004080C1014181CUL, 0xFFFFFFFFFFFFFFFFUL);
+	static const LITERAL128 lit2(0x8040201008040201UL, 0x0000000000000000UL);
+
+	LoadMemory128AddressInRegister(src1AddrReg, src1);
+	m_assembler.Vld1_32x4(src1Reg, src1AddrReg);
+
+	auto dstReg = PrepareSymbolRegisterDef(dst, CAArch32Assembler::r0);
+
+	m_assembler.Vcltz_I32(signReg, src1Reg);
+	m_assembler.Vceqz_F32(zeroReg, src1Reg);
+
+	m_assembler.Adrl(cstAddrReg, lit1);
+	m_assembler.Vld1_32x4(cstReg, cstAddrReg);
+	m_assembler.Adrl(cstAddrReg, lit2);
+	m_assembler.Vtbl(
+	    static_cast<CAArch32Assembler::DOUBLE_REGISTER>(signReg),
+	    static_cast<CAArch32Assembler::DOUBLE_REGISTER>(signReg),
+	    static_cast<CAArch32Assembler::DOUBLE_REGISTER>(cstReg));
+	m_assembler.Vld1_32x4(cstReg, cstAddrReg);
+	m_assembler.Vand(signReg, signReg, cstReg);
+	m_assembler.Vpaddl_U8(zeroReg, signReg);
+	m_assembler.Vpaddl_U16(cstReg, zeroReg);
+	m_assembler.Vpaddl_U32(signReg, cstReg);
+	m_assembler.Vmov(dstReg, static_cast<CAArch32Assembler::DOUBLE_REGISTER>(signReg), 0);
+
+	CommitSymbolRegister(dst, dstReg);
+}
+
+void CCodeGen_AArch32::Emit_Md_PackHB_MemMemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	auto dstAddrReg = CAArch32Assembler::r0;
+	auto src1AddrReg = CAArch32Assembler::r1;
+	auto src2AddrReg = CAArch32Assembler::r2;
+	auto dstReg = CAArch32Assembler::q0;
+	auto src1Reg = CAArch32Assembler::q1;
+	auto src2Reg = CAArch32Assembler::q2;
+
+	LoadMemory128AddressInRegister(dstAddrReg, dst);
+	LoadMemory128AddressInRegister(src1AddrReg, src1);
+	LoadMemory128AddressInRegister(src2AddrReg, src2);
+
+	m_assembler.Vld1_32x4(src1Reg, src1AddrReg);
+	m_assembler.Vld1_32x4(src2Reg, src2AddrReg);
+	m_assembler.Vmovn_I16(static_cast<CAArch32Assembler::DOUBLE_REGISTER>(dstReg + 1), src1Reg);
+	m_assembler.Vmovn_I16(static_cast<CAArch32Assembler::DOUBLE_REGISTER>(dstReg + 0), src2Reg);
+	m_assembler.Vst1_32x4(dstReg, dstAddrReg);
+}
+
+void CCodeGen_AArch32::Emit_Md_PackWH_MemMemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	auto dstAddrReg = CAArch32Assembler::r0;
+	auto src1AddrReg = CAArch32Assembler::r1;
+	auto src2AddrReg = CAArch32Assembler::r2;
+	auto dstReg = CAArch32Assembler::q0;
+	auto src1Reg = CAArch32Assembler::q1;
+	auto src2Reg = CAArch32Assembler::q2;
+
+	LoadMemory128AddressInRegister(dstAddrReg, dst);
+	LoadMemory128AddressInRegister(src1AddrReg, src1);
+	LoadMemory128AddressInRegister(src2AddrReg, src2);
+
+	m_assembler.Vld1_32x4(src1Reg, src1AddrReg);
+	m_assembler.Vld1_32x4(src2Reg, src2AddrReg);
+	m_assembler.Vmovn_I32(static_cast<CAArch32Assembler::DOUBLE_REGISTER>(dstReg + 1), src1Reg);
+	m_assembler.Vmovn_I32(static_cast<CAArch32Assembler::DOUBLE_REGISTER>(dstReg + 0), src2Reg);
+	m_assembler.Vst1_32x4(dstReg, dstAddrReg);
+}
+
+template <uint32 offset>
+void CCodeGen_AArch32::Emit_Md_UnpackBH_MemMemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	auto dstAddrReg = CAArch32Assembler::r0;
+	auto src1AddrReg = CAArch32Assembler::r1;
+	auto src2AddrReg = CAArch32Assembler::r2;
+	auto src1Reg = CAArch32Assembler::d0;
+	auto src2Reg = CAArch32Assembler::d1;
+
+	LoadMemory128AddressInRegister(dstAddrReg, dst);
+	LoadMemory128AddressInRegister(src1AddrReg, src1, offset);
+	LoadMemory128AddressInRegister(src2AddrReg, src2, offset);
+
+	//Warning: VZIP modifies both registers
+	m_assembler.Vld1_32x2(src1Reg, src2AddrReg);
+	m_assembler.Vld1_32x2(src2Reg, src1AddrReg);
+	m_assembler.Vzip_I8(src1Reg, src2Reg);
+	m_assembler.Vst1_32x4(static_cast<CAArch32Assembler::QUAD_REGISTER>(src1Reg), dstAddrReg);
+}
+
+template <uint32 offset>
+void CCodeGen_AArch32::Emit_Md_UnpackHW_MemMemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	auto dstAddrReg = CAArch32Assembler::r0;
+	auto src1AddrReg = CAArch32Assembler::r1;
+	auto src2AddrReg = CAArch32Assembler::r2;
+	auto src1Reg = CAArch32Assembler::d0;
+	auto src2Reg = CAArch32Assembler::d1;
+
+	LoadMemory128AddressInRegister(dstAddrReg, dst);
+	LoadMemory128AddressInRegister(src1AddrReg, src1, offset);
+	LoadMemory128AddressInRegister(src2AddrReg, src2, offset);
+
+	//Warning: VZIP modifies both registers
+	m_assembler.Vld1_32x2(src1Reg, src2AddrReg);
+	m_assembler.Vld1_32x2(src2Reg, src1AddrReg);
+	m_assembler.Vzip_I16(src1Reg, src2Reg);
+	m_assembler.Vst1_32x4(static_cast<CAArch32Assembler::QUAD_REGISTER>(src1Reg), dstAddrReg);
+}
+
+template <uint32 offset>
+void CCodeGen_AArch32::Emit_Md_UnpackWD_MemMemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	auto dstAddrReg = CAArch32Assembler::r0;
+	auto src1AddrReg = CAArch32Assembler::r1;
+	auto src2AddrReg = CAArch32Assembler::r2;
+	auto src1Reg = CAArch32Assembler::d0;
+	auto src2Reg = CAArch32Assembler::d2;
+
+	LoadMemory128AddressInRegister(dstAddrReg, dst);
+	LoadMemory128AddressInRegister(src1AddrReg, src1, offset);
+	LoadMemory128AddressInRegister(src2AddrReg, src2, offset);
+
+	//Warning: VZIP modifies both registers
+	m_assembler.Vld1_32x2(src1Reg, src2AddrReg);
+	m_assembler.Vld1_32x2(src2Reg, src1AddrReg);
+	m_assembler.Vzip_I32(static_cast<CAArch32Assembler::QUAD_REGISTER>(src1Reg), static_cast<CAArch32Assembler::QUAD_REGISTER>(src2Reg));
+	m_assembler.Vst1_32x4(static_cast<CAArch32Assembler::QUAD_REGISTER>(src1Reg), dstAddrReg);
+}
+
+void CCodeGen_AArch32::Emit_MergeTo256_MemMemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	assert(dst->m_type == SYM_TEMPORARY256);
+
+	auto dstLoAddrReg = CAArch32Assembler::r0;
+	auto dstHiAddrReg = CAArch32Assembler::r1;
+	auto src1AddrReg = CAArch32Assembler::r2;
+	auto src2AddrReg = CAArch32Assembler::r3;
+	auto src1Reg = CAArch32Assembler::q0;
+	auto src2Reg = CAArch32Assembler::q1;
+
+	LoadTemporary256ElementAddressInRegister(dstLoAddrReg, dst, 0x00);
+	LoadTemporary256ElementAddressInRegister(dstHiAddrReg, dst, 0x10);
+	LoadMemory128AddressInRegister(src1AddrReg, src1);
+	LoadMemory128AddressInRegister(src2AddrReg, src2);
+
+	m_assembler.Vld1_32x4(src1Reg, src1AddrReg);
+	m_assembler.Vld1_32x4(src2Reg, src2AddrReg);
+	m_assembler.Vst1_32x4(src1Reg, dstLoAddrReg);
+	m_assembler.Vst1_32x4(src2Reg, dstHiAddrReg);
+}
+
+// clang-format off
+CCodeGen_AArch32::CONSTMATCHER CCodeGen_AArch32::g_mdConstMatchers[] = 
+{
+	{ OP_MD_ADD_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDB> },
+	{ OP_MD_ADD_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDH> },
+	{ OP_MD_ADD_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDW> },
+
+	{ OP_MD_SUB_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBB> },
+	{ OP_MD_SUB_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBH> },
+	{ OP_MD_SUB_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBW> },
+
+	{ OP_MD_ADDUS_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDBUS> },
+	{ OP_MD_ADDUS_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDHUS> },
+	{ OP_MD_ADDUS_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDWUS> },
+
+	{ OP_MD_ADDSS_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDBSS> },
+	{ OP_MD_ADDSS_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDHSS> },
+	{ OP_MD_ADDSS_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDWSS> },
+
+	{ OP_MD_SUBUS_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBBUS> },
+	{ OP_MD_SUBUS_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBHUS> },
+	{ OP_MD_SUBUS_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBWUS> },
+
+	{ OP_MD_SUBSS_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBBSS> },
+	{ OP_MD_SUBSS_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBHSS> },
+	{ OP_MD_SUBSS_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBWSS> },
+
+	{ OP_MD_CLAMP_S, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL,       MATCH_NIL, &CCodeGen_AArch32::Emit_Md_ClampS_MemMem },
+
+	{ OP_MD_CMPEQ_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_CMPEQB> },
+	{ OP_MD_CMPEQ_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_CMPEQH> },
+	{ OP_MD_CMPEQ_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_CMPEQW> },
+
+	{ OP_MD_CMPGT_B, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_CMPGTB> },
+	{ OP_MD_CMPGT_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_CMPGTH> },
+	{ OP_MD_CMPGT_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_CMPGTW> },
+
+	{ OP_MD_MIN_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_MINH> },
+	{ OP_MD_MIN_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_MINW> },
+
+	{ OP_MD_MAX_H, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_MAXH> },
+	{ OP_MD_MAX_W, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_MAXW> },
+
+	{ OP_MD_ADD_S, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_ADDS> },
+	{ OP_MD_SUB_S, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_MEMORY128, MATCH_NIL, &CCodeGen_AArch32::Emit_Md_MemMemMem<MDOP_SUBS> },
+
+==================== AArch64_Md tabla completa (deps\CodeGen\src\Jitter_CodeGen_AArch64_Md.cpp) ====================
+	{
+		auto tmpReg = GetNextTempRegisterMd();
+		m_assembler.Xtn1_8b(tmpReg, src2Reg);
+		m_assembler.Xtn2_16b(tmpReg, src1Reg);
+		m_assembler.Mov(dstReg, tmpReg);
+	}
+	else
+	{
+		m_assembler.Xtn1_8b(dstReg, src2Reg);
+		m_assembler.Xtn2_16b(dstReg, src1Reg);
+	}
+
+	CommitSymbolRegisterMd(dst, dstReg);
+}
+
+void CCodeGen_AArch64::Emit_Md_PackWH_VarVarVar(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	auto dstReg = PrepareSymbolRegisterDefMd(dst);
+	auto src1Reg = PrepareSymbolRegisterUseMd(src1);
+	auto src2Reg = PrepareSymbolRegisterUseMd(src2);
+
+	if(dstReg == src1Reg)
+	{
+		auto tmpReg = GetNextTempRegisterMd();
+		m_assembler.Xtn1_4h(tmpReg, src2Reg);
+		m_assembler.Xtn2_8h(tmpReg, src1Reg);
+		m_assembler.Mov(dstReg, tmpReg);
+	}
+	else
+	{
+		m_assembler.Xtn1_4h(dstReg, src2Reg);
+		m_assembler.Xtn2_8h(dstReg, src1Reg);
+	}
+
+	CommitSymbolRegisterMd(dst, dstReg);
+}
+
+void CCodeGen_AArch64::Emit_MergeTo256_MemVarVar(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	assert(dst->m_type == SYM_TEMPORARY256);
+
+	auto dstLoAddrReg = GetNextTempRegister64();
+	auto dstHiAddrReg = GetNextTempRegister64();
+	auto src1Reg = PrepareSymbolRegisterUseMd(src1);
+	auto src2Reg = PrepareSymbolRegisterUseMd(src2);
+
+	LoadTemporary256ElementAddressInRegister(dstLoAddrReg, dst, 0x00);
+	LoadTemporary256ElementAddressInRegister(dstHiAddrReg, dst, 0x10);
+
+	m_assembler.St1_4s(src1Reg, dstLoAddrReg);
+	m_assembler.St1_4s(src2Reg, dstHiAddrReg);
+}
+
+void CCodeGen_AArch64::Emit_Md_Srl256_VarMemCst(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	assert(src1->m_type == SYM_TEMPORARY256);
+	assert(src2->m_type == SYM_CONSTANT);
+
+	auto src1AddrReg = GetNextTempRegister64();
+	auto dstReg = PrepareSymbolRegisterDefMd(dst);
+
+	uint32 offset = (src2->m_valueLow & 0x7F) / 8;
+	LoadTemporary256ElementAddressInRegister(src1AddrReg, src1, offset);
+
+	m_assembler.Ld1_4s(dstReg, src1AddrReg);
+
+	CommitSymbolRegisterMd(dst, dstReg);
+}
+
+void CCodeGen_AArch64::Emit_Md_Srl256_VarMemVar(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+	auto src2 = statement.src2->GetSymbol().get();
+
+	assert(src1->m_type == SYM_TEMPORARY256);
+
+	auto offsetRegister = GetNextTempRegister();
+	auto src1AddrReg = GetNextTempRegister64();
+	auto src2Register = PrepareSymbolRegisterUse(src2, GetNextTempRegister());
+
+	auto dstReg = PrepareSymbolRegisterDefMd(dst);
+
+	LoadTemporary256ElementAddressInRegister(src1AddrReg, src1, 0);
+
+	//Compute offset and modify address
+	LOGICAL_IMM_PARAMS logicalImmParams;
+	FRAMEWORK_MAYBE_UNUSED bool result = TryGetLogicalImmParams(0x7F, logicalImmParams);
+	assert(result);
+	m_assembler.And(offsetRegister, src2Register, logicalImmParams.n, logicalImmParams.immr, logicalImmParams.imms);
+	m_assembler.Lsr(offsetRegister, offsetRegister, 3);
+	m_assembler.Add(src1AddrReg, src1AddrReg, static_cast<CAArch64Assembler::REGISTER64>(offsetRegister));
+
+	m_assembler.Ld1_4s(dstReg, src1AddrReg);
+
+	CommitSymbolRegisterMd(dst, dstReg);
+}
+
+// clang-format off
+CCodeGen_AArch64::CONSTMATCHER CCodeGen_AArch64::g_mdConstMatchers[] =
+{
+	{ OP_MD_ADD_B,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDB>                  },
+	{ OP_MD_ADD_H,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDH>                  },
+	{ OP_MD_ADD_W,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDW>                  },
+
+	{ OP_MD_ADDUS_B,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDBUS>                },
+	{ OP_MD_ADDUS_H,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDHUS>                },
+	{ OP_MD_ADDUS_W,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDWUS>                },
+
+	{ OP_MD_ADDSS_B,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDBSS>                },
+	{ OP_MD_ADDSS_H,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDHSS>                },
+	{ OP_MD_ADDSS_W,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDWSS>                },
+	
+	{ OP_MD_SUB_B,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBB>                  },
+	{ OP_MD_SUB_H,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBH>                  },
+	{ OP_MD_SUB_W,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBW>                  },
+	
+	{ OP_MD_SUBUS_B,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBBUS>                },
+	{ OP_MD_SUBUS_H,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBHUS>                },
+	{ OP_MD_SUBUS_W,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBWUS>                },
+
+	{ OP_MD_SUBSS_B,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBBSS>                },
+	{ OP_MD_SUBSS_H,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBHSS>                },
+	{ OP_MD_SUBSS_W,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBWSS>                },
+
+	{ OP_MD_CLAMP_S,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_ClampS_VarVar                         },
+
+	{ OP_MD_CMPEQ_B,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_CMPEQB>                },
+	{ OP_MD_CMPEQ_H,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_CMPEQH>                },
+	{ OP_MD_CMPEQ_W,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_CMPEQW>                },
+
+	{ OP_MD_CMPGT_B,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_CMPGTB>                },
+	{ OP_MD_CMPGT_H,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_CMPGTH>                },
+	{ OP_MD_CMPGT_W,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_CMPGTW>                },
+
+	{ OP_MD_MIN_H,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_MINH>                  },
+	{ OP_MD_MIN_W,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_MINW>                  },
+
+	{ OP_MD_MAX_H,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_MAXH>                  },
+	{ OP_MD_MAX_W,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_MAXW>                  },
+
+	{ OP_MD_ADD_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_ADDS>                  },
+	{ OP_MD_SUB_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_SUBS>                  },
+	{ OP_MD_MUL_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_MULS>                  },
+	{ OP_MD_DIV_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_DIVS>                  },
+
+	{ OP_MD_ABS_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVar<MDOP_ABSS>                     },
+	{ OP_MD_NEG_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVar<MDOP_NEGS>                     },
+	{ OP_MD_MIN_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_MINS>                  },
+	{ OP_MD_MAX_S,              MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_MAXS>                  },
+
+	{ OP_MD_CMPLT_S,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVarRev<MDOP_CMPGTS>             },
+	{ OP_MD_CMPGT_S,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_CMPGTS>                },
+	
+	{ OP_MD_AND,                MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_AND>                   },
+	{ OP_MD_BITSELECT,          MATCH_REGISTER128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_VARIABLE128, &CCodeGen_AArch64::Emit_Md_BitSelect_RegVarVarVar                },
+	{ OP_MD_BITSELECT,          MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_VARIABLE128, &CCodeGen_AArch64::Emit_Md_BitSelect_VarVarVarVar                },
+	{ OP_MD_OR,                 MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_OR>                    },
+	{ OP_MD_XOR,                MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVar<MDOP_XOR>                   },
+	{ OP_MD_NOT,                MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVar<MDOP_NOT>                      },
+	
+	{ OP_MD_SLLH,               MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Shift_VarVarCst<MDOP_SLLH>            },
+	{ OP_MD_SLLW,               MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Shift_VarVarCst<MDOP_SLLW>            },
+
+	{ OP_MD_SRLH,               MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Shift_VarVarCst<MDOP_SRLH>            },
+	{ OP_MD_SRLW,               MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Shift_VarVarCst<MDOP_SRLW>            },
+
+	{ OP_MD_SRAH,               MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Shift_VarVarCst<MDOP_SRAH>            },
+	{ OP_MD_SRAW,               MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Shift_VarVarCst<MDOP_SRAW>            },
+	
+	{ OP_MD_SRL256,             MATCH_VARIABLE128,    MATCH_MEMORY256,      MATCH_VARIABLE,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Srl256_VarMemVar                      },
+	{ OP_MD_SRL256,             MATCH_VARIABLE128,    MATCH_MEMORY256,      MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Srl256_VarMemCst                      },
+
+	{ OP_MD_MAKECLIP,           MATCH_VARIABLE,       MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_VARIABLE128, &CCodeGen_AArch64::Emit_Md_MakeClip_VarVarVarVar         },
+	{ OP_MD_MAKESZ,             MATCH_VARIABLE,       MATCH_VARIABLE128,    MATCH_NIL,              MATCH_NIL,         &CCodeGen_AArch64::Emit_Md_MakeSz_VarVar                 },
+	
+	{ OP_MD_TOSINGLE_I32,       MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVar<MDOP_TOSINGLE_I32>             },
+	{ OP_MD_TOINT32_TRUNC_S,    MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVar<MDOP_TOINT32_TRUNC_S>          },
+
+	{ OP_LOADFROMREF,           MATCH_VARIABLE128,    MATCH_VAR_REF,        MATCH_NIL,              MATCH_NIL,         &CCodeGen_AArch64::Emit_Md_LoadFromRef_VarVar            },
+	{ OP_LOADFROMREF,           MATCH_VARIABLE128,    MATCH_VAR_REF,        MATCH_ANY32,            MATCH_NIL,         &CCodeGen_AArch64::Emit_Md_LoadFromRef_VarVarAny         },
+	{ OP_STOREATREF,            MATCH_NIL,            MATCH_VAR_REF,        MATCH_VARIABLE128,      MATCH_NIL,         &CCodeGen_AArch64::Emit_Md_StoreAtRef_VarVar             },
+	{ OP_STOREATREF,            MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY32,            MATCH_VARIABLE128, &CCodeGen_AArch64::Emit_Md_StoreAtRef_VarAnyVar          },
+
+	{ OP_MD_LOADFROMREF_MASKED, MATCH_VARIABLE128,    MATCH_VAR_REF,        MATCH_ANY32,            MATCH_VARIABLE128, &CCodeGen_AArch64::Emit_Md_LoadFromRefMasked_VarVarAnyVar },
+	{ OP_MD_STOREATREF_MASKED,  MATCH_NIL,            MATCH_VAR_REF,        MATCH_ANY32,            MATCH_VARIABLE128, &CCodeGen_AArch64::Emit_Md_StoreAtRefMasked_VarAnyVar     },
+	
+	{ OP_MD_MOV_MASKED,         MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_MovMasked_VarVarVar                   },
+
+	{ OP_MD_EXPAND_W,           MATCH_VARIABLE128,    MATCH_REGISTER,       MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_ExpandW_VarReg                        },
+	{ OP_MD_EXPAND_W,           MATCH_VARIABLE128,    MATCH_MEMORY,         MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_ExpandW_VarMem                        },
+	{ OP_MD_EXPAND_W,           MATCH_VARIABLE128,    MATCH_CONSTANT,       MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_ExpandW_VarCst                        },
+	{ OP_MD_EXPAND_W,           MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_CONSTANT,         MATCH_NIL, &CCodeGen_AArch64::Emit_Md_ExpandW_VarVarCst                     },
+
+	{ OP_MD_PACK_HB,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_PackHB_VarVarVar                      },
+	{ OP_MD_PACK_WH,            MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_PackWH_VarVarVar                      },
+
+	{ OP_MD_UNPACK_LOWER_BH,    MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVarRev<MDOP_UNPACK_LOWER_BH>    },
+	{ OP_MD_UNPACK_LOWER_HW,    MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVarRev<MDOP_UNPACK_LOWER_HW>    },
+	{ OP_MD_UNPACK_LOWER_WD,    MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVarRev<MDOP_UNPACK_LOWER_WD>    },
+	
+	{ OP_MD_UNPACK_UPPER_BH,    MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVarRev<MDOP_UNPACK_UPPER_BH>    },
+	{ OP_MD_UNPACK_UPPER_HW,    MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVarRev<MDOP_UNPACK_UPPER_HW>    },
+	{ OP_MD_UNPACK_UPPER_WD,    MATCH_VARIABLE128,    MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_Md_VarVarVarRev<MDOP_UNPACK_UPPER_WD>    },
+
+	{ OP_MOV,                   MATCH_REGISTER128,    MATCH_REGISTER128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Mov_RegReg                            },
+	{ OP_MOV,                   MATCH_REGISTER128,    MATCH_MEMORY128,      MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Mov_RegMem                            },
+	{ OP_MOV,                   MATCH_MEMORY128,      MATCH_REGISTER128,    MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Mov_MemReg                            },
+	{ OP_MOV,                   MATCH_MEMORY128,      MATCH_MEMORY128,      MATCH_NIL,              MATCH_NIL, &CCodeGen_AArch64::Emit_Md_Mov_MemMem                            },
+	
+	{ OP_MERGETO256,            MATCH_MEMORY256,      MATCH_VARIABLE128,    MATCH_VARIABLE128,      MATCH_NIL, &CCodeGen_AArch64::Emit_MergeTo256_MemVarVar                     },
+	
+	{ OP_MOV,                   MATCH_NIL,            MATCH_NIL,            MATCH_NIL,              MATCH_NIL, nullptr                                                          },
+};
+// clang-format on
+
+==================== GSHandler.cpp (workers y ThreadProc) (Source\gs\GSHandler.cpp) ====================
+	case GS_DISPLAY1:
+	case GS_DISPLAY2:
+	{
+		DISPLAY display;
+		display <<= (regAddress == GS_DISPLAY1) ? m_nDISPLAY1.value.q : m_nDISPLAY2.value.q;
+		CLog::GetInstance().Print(LOG_NAME, "DISPLAY%d(DX: %d, DY: %d, MAGH: %d, MAGV: %d, DW: %d, DH: %d);\r\n",
+		                          (regAddress == GS_DISPLAY1) ? 1 : 2,
+		                          display.nX,
+		                          display.nY,
+		                          display.nMagX,
+		                          display.nMagY,
+		                          display.nW,
+		                          display.nH);
+	}
+	break;
+	case GS_CSR:
+	case GS_CSR_ALT:
+		//CSR
+		break;
+	case GS_IMR:
+		CLog::GetInstance().Print(LOG_NAME, "IMR(0x%08X);\r\n", m_nIMR);
+		break;
+	}
+}
+
+void CGSHandler::WriteToDelayedRegister(uint32 address, uint32 value, DELAYED_REGISTER& delayedRegister)
+{
+	if(address & 0x04)
+	{
+		std::lock_guard registerMutexLock(m_registerMutex);
+		delayedRegister.value.d0 = delayedRegister.heldValue;
+		delayedRegister.value.d1 = value;
+	}
+	else
+	{
+		delayedRegister.heldValue = value;
+	}
+}
+
+void CGSHandler::DigestWorkerProc(unsigned int workerIndex)
+{
+#ifdef __ANDROID__
+	cpu_set_t cpuset;
+	CPU_ZERO(&cpuset);
+	CPU_SET(workerIndex, &cpuset);
+	sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
+#endif
+	while(!m_threadDone)
+	{
+		uint64_t seq = m_nextClaimSeq.load(std::memory_order_relaxed);
+		size_t slotIdx = seq & 31;
+		auto& slot = m_batchRing[slotIdx];
+		if(slot.state.load(std::memory_order_acquire) == 1)
+		{
+			if(m_nextClaimSeq.compare_exchange_weak(seq, seq + 1, std::memory_order_acq_rel, std::memory_order_relaxed))
+			{
+				slot.digestedWrites.clear();
+				for(const auto* w = slot.rawStart; w != slot.rawEnd; ++w)
+				{
+					uint8 reg = w->first;
+					bool isFifoOrSpecial = (reg >= 0x40) || (reg == GS_REG_HWREG) || (reg == GS_REG_XYZ2) || (reg == GS_REG_XYZ3) || (reg == GS_REG_XYZF2) || (reg == GS_REG_XYZF3);
+					if(!isFifoOrSpecial && !slot.digestedWrites.empty() && slot.digestedWrites.back().first == reg)
+					{
+						slot.digestedWrites.back().second = w->second;
+					}
+					else
+					{
+						slot.digestedWrites.push_back(*w);
+					}
+				}
+				slot.state.store(2, std::memory_order_release);
+				SendGSCall([]() {});
+				continue;
+			}
+		}
+		std::this_thread::yield();
+	}
+}
+
+void CGSHandler::ThreadProc()
+{
+#ifdef __ANDROID__
+	cpu_set_t cpuset;
+	CPU_ZERO(&cpuset);
+	CPU_SET(3, &cpuset);
+	sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
+#endif
+	while(!m_threadDone)
+	{
+		if(m_nextConsumeSeq == m_nextBatchSeq.load(std::memory_order_acquire))
+		{
+			m_mailBox.WaitForCall();
+		}
+		else
+		{
+			while(m_batchRing[m_nextConsumeSeq & 31].state.load(std::memory_order_acquire) != 2)
+			{
+				std::this_thread::yield();
+			}
+		}
+		while(m_mailBox.IsPending())
+		{
+			m_mailBox.ReceiveCall();
+		}
+		while(true)
+		{
+			size_t slotIdx = m_nextConsumeSeq & 31;
+			auto& slot = m_batchRing[slotIdx];
+			if(slot.state.load(std::memory_order_acquire) != 2) break;
+			SubmitWriteBufferImpl(slot.digestedWrites.data(), slot.digestedWrites.data() + slot.digestedWrites.size());
+			slot.state.store(0, std::memory_order_release);
+			m_nextConsumeSeq++;
+		}
+	}
+}
+
+void CGSHandler::SendGSCall(const CMailBox::FunctionType& function, bool waitForCompletion, bool forceWaitForCompletion)
+{
+	if(!m_gsThreaded)
+	{
+		waitForCompletion = false;
+	}
+	waitForCompletion |= forceWaitForCompletion;
+	m_mailBox.SendCall(function, waitForCompletion);
+}
+
+void CGSHandler::SendGSCall(CMailBox::FunctionType&& function)
+{
+	m_mailBox.SendCall(std::move(function));
+}
+
+void CGSHandler::ProcessSingleFrame()
+{
+	assert(!m_gsThreaded);
+	assert(!m_flipped);
+	while(!m_flipped)
+	{
+		m_mailBox.WaitForCall();
+		while(m_mailBox.IsPending() && !m_flipped)
+		{
+			m_mailBox.ReceiveCall();
+		}
+	}
+	m_flipped = false;
+}

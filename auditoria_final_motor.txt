@@ -1,0 +1,1089 @@
+﻿
+=== ARCHIVOS EN Source\ui_android ===
+
+FullName                                                                                                       
+--------                                                                                                       
+C:\Users\seter\Play-\Source\ui_android\BootablesInterop.cpp                                                    
+C:\Users\seter\Play-\Source\ui_android\CMakeLists.txt                                                          
+C:\Users\seter\Play-\Source\ui_android\com_virtualapplications_play_Bootable.cpp                               
+C:\Users\seter\Play-\Source\ui_android\com_virtualapplications_play_Bootable.h                                 
+C:\Users\seter\Play-\Source\ui_android\com_virtualapplications_play_InputManagerConstants.h                    
+C:\Users\seter\Play-\Source\ui_android\GSH_OpenGLAndroid.cpp                                                   
+C:\Users\seter\Play-\Source\ui_android\GSH_OpenGLAndroid.h                                                     
+C:\Users\seter\Play-\Source\ui_android\GSH_VulkanAndroid.cpp                                                   
+C:\Users\seter\Play-\Source\ui_android\GSH_VulkanAndroid.h                                                     
+C:\Users\seter\Play-\Source\ui_android\InputManager.cpp                                                        
+C:\Users\seter\Play-\Source\ui_android\InputManager.h                                                          
+C:\Users\seter\Play-\Source\ui_android\NativeInterop.cpp                                                       
+C:\Users\seter\Play-\Source\ui_android\NativeShared.cpp                                                        
+C:\Users\seter\Play-\Source\ui_android\NativeShared.h                                                          
+C:\Users\seter\Play-\Source\ui_android\NativeWindowUpdateListener.h                                            
+C:\Users\seter\Play-\Source\ui_android\SettingsManager.cpp                                                     
+C:\Users\seter\Play-\Source\ui_android\SettingsManager.h                                                       
+C:\Users\seter\Play-\Source\ui_android\SH_OpenSL.cpp                                                           
+C:\Users\seter\Play-\Source\ui_android\SH_OpenSL.h                                                             
+C:\Users\seter\Play-\Source\ui_android\StatsInterop.cpp                                                        
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\Bootable.java                         
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\BootablesInterop.java                 
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\Constants.java                        
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\DataFilesImpExpProcess.java           
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\DataFilesImpExpProcessTask.java       
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\EmulatorActivity.java                 
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\EmulatorDrawerFragment.java           
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\GamesAdapter.java                     
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\ImageUtils.java                       
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\InputManager.java                     
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\InputManagerConstants.java            
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\MainActivity.java                     
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\NativeInterop.java                    
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\NavigationDrawerFragment.java         
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\SettingsActivity.java                 
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\SettingsManager.java                  
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\StatsManager.java                     
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\ThemeManager.java                     
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\VirtualMachineManager.java            
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\VirtualPadButton.java                 
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\VirtualPadItem.java                   
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\VirtualPadStick.java                  
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\VirtualPadView.java                   
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\database\GameIndexer.java             
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\database\GameInfo.java                
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\settings\EmulatorSettingsFragment.java
+C:\Users\seter\Play-\Source\ui_android\java\com\virtualapplications\play\settings\UISettingsFragment.java      
+
+
+
+==================== GSH_OpenGL.cpp (InitializeImpl, Flip y SwapBuffers) (Source\gs\GSH_OpenGL\GSH_OpenGL.cpp : 76-295) ====================
+
+void CGSH_OpenGL::InitializeImpl()
+{
+	InitializeRC();
+
+	m_nVtxCount = 0;
+
+	for(unsigned int i = 0; i < MAX_PALETTE_CACHE; i++)
+	{
+		m_paletteCache.push_back(PalettePtr(new CPalette()));
+	}
+
+	m_renderState.isValid = false;
+	m_validGlState = 0;
+}
+
+void CGSH_OpenGL::ReleaseImpl()
+{
+	ResetImpl();
+
+	m_paletteCache.clear();
+	m_shaders.clear();
+	m_presentProgram.reset();
+	m_presentVertexBuffer.Reset();
+	m_presentVertexArray.Reset();
+	m_copyToFbProgram.reset();
+	m_copyToFbTexture.Reset();
+	m_copyToFbVertexBuffer.Reset();
+	m_copyToFbVertexArray.Reset();
+	m_primBuffer.Reset();
+	m_primVertexArray.Reset();
+	m_vertexParamsBuffer.Reset();
+	m_fragmentParamsBuffer.Reset();
+}
+
+void CGSH_OpenGL::ResetImpl()
+{
+	LoadPreferences();
+	m_textureCache.Flush();
+	PalCache_Flush();
+	m_framebuffers.clear();
+	m_depthbuffers.clear();
+	m_vertexBuffer.clear();
+	m_renderState.isValid = false;
+	m_validGlState = 0;
+	m_nVtxCount = 0;
+	m_drawingToDepth = false;
+	m_primitiveType = PRIM_INVALID;
+	m_pendingPrim = false;
+	m_pendingPrimValue = 0;
+}
+
+void CGSH_OpenGL::MarkNewFrame()
+{
+	FlushVertexBuffer();
+	m_renderState.isValid = false;
+	m_validGlState = 0;
+	CGSHandler::MarkNewFrame();
+}
+
+void CGSH_OpenGL::FlipImpl(const DISPLAY_INFO& dispInfo)
+{
+	FlushVertexBuffer();
+	m_renderState.isValid = false;
+	m_validGlState = 0;
+
+	const auto& dispLayer = dispInfo.layers[0];
+
+	FramebufferPtr framebuffer;
+
+	if(dispLayer.enabled)
+	{
+		for(const auto& candidateFramebuffer : m_framebuffers)
+		{
+			if(
+			    (candidateFramebuffer->m_basePtr == dispLayer.bufPtr) &&
+			    (GetFramebufferBitDepth(candidateFramebuffer->m_psm) == GetFramebufferBitDepth(dispLayer.psm)) &&
+			    (candidateFramebuffer->m_width == dispLayer.bufWidth))
+			{
+				//We have a winner
+				framebuffer = candidateFramebuffer;
+				break;
+			}
+		}
+
+		if(!framebuffer && (dispLayer.bufWidth != 0))
+		{
+			framebuffer = FramebufferPtr(new CFramebuffer(dispLayer.bufPtr, dispLayer.bufWidth, FRAMEBUFFER_HEIGHT, dispLayer.psm, m_fbScale, m_multisampleEnabled));
+			m_framebuffers.push_back(framebuffer);
+			PopulateFramebuffer(framebuffer);
+		}
+	}
+
+	if(framebuffer)
+	{
+		CommitFramebufferDirtyPages(framebuffer, 0, dispLayer.height);
+		if(m_multisampleEnabled)
+		{
+			ResolveFramebufferMultisample(framebuffer, m_fbScale);
+		}
+	}
+
+	//Clear all of our output framebuffer
+	{
+		glBindFramebuffer(GL_FRAMEBUFFER, m_presentFramebuffer);
+
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+		glDisable(GL_SCISSOR_TEST);
+		glClearColor(0, 0, 0, 0);
+		glViewport(0, 0, m_presentationParams.windowWidth, m_presentationParams.windowHeight);
+		glClear(GL_COLOR_BUFFER_BIT);
+	}
+
+	auto presentationViewport = GetPresentationViewport();
+	glViewport(presentationViewport.offsetX, presentationViewport.offsetY,
+	           presentationViewport.width, presentationViewport.height);
+
+	if(framebuffer)
+	{
+		float u1 = static_cast<float>(dispLayer.width) / static_cast<float>(framebuffer->m_width);
+		float v1 = static_cast<float>(dispLayer.height) / static_cast<float>(framebuffer->m_height);
+
+		glDisable(GL_BLEND);
+		glDisable(GL_DEPTH_TEST);
+
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, 0);
+
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, framebuffer->m_texture);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_R, GL_RED);
+
+		glUseProgram(*m_presentProgram);
+
+		assert(m_presentTextureUniform != -1);
+		glUniform1i(m_presentTextureUniform, 0);
+
+		assert(m_presentTexCoordScaleUniform != -1);
+		glUniform2f(m_presentTexCoordScaleUniform, u1, v1);
+
+		glBindBuffer(GL_ARRAY_BUFFER, m_presentVertexBuffer);
+		glBindVertexArray(m_presentVertexArray);
+
+#ifdef _DEBUG
+		m_presentProgram->Validate();
+#endif
+
+		glDrawArrays(GL_TRIANGLES, 0, 3);
+	}
+
+	CHECKGLERROR();
+
+	static bool g_dumpFramebuffers = false;
+	if(g_dumpFramebuffers)
+	{
+		for(const auto& framebuffer : m_framebuffers)
+		{
+			glBindTexture(GL_TEXTURE_2D, framebuffer->m_texture);
+			DumpTexture(framebuffer->m_width * m_fbScale, framebuffer->m_height * m_fbScale, framebuffer->m_basePtr);
+		}
+		glBindTexture(GL_TEXTURE_2D, 0);
+	}
+
+	PresentBackbuffer();
+	CGSHandler::FlipImpl(dispInfo);
+}
+
+void CGSH_OpenGL::LoadState(Framework::CZipArchiveReader& archive)
+{
+	CGSHandler::LoadState(archive);
+	SendGSCall(
+	    [this]() {
+		    m_textureCache.InvalidateRange(0, RAMSIZE);
+	    });
+}
+
+void CGSH_OpenGL::RegisterPreferences()
+{
+	CGSHandler::RegisterPreferences();
+	CAppConfig::GetInstance().RegisterPreferenceInteger(PREF_CGSH_OPENGL_RESOLUTION_FACTOR, 1);
+	CAppConfig::GetInstance().RegisterPreferenceBoolean(PREF_CGSH_OPENGL_FORCEBILINEARTEXTURES, false);
+}
+
+void CGSH_OpenGL::NotifyPreferencesChangedImpl()
+{
+	LoadPreferences();
+	m_textureCache.Flush();
+	PalCache_Flush();
+	m_framebuffers.clear();
+	m_depthbuffers.clear();
+	CGSHandler::NotifyPreferencesChangedImpl();
+}
+
+void CGSH_OpenGL::LoadPreferences()
+{
+	m_fbScale = CAppConfig::GetInstance().GetPreferenceInteger(PREF_CGSH_OPENGL_RESOLUTION_FACTOR);
+	m_forceBilinearTextures = CAppConfig::GetInstance().GetPreferenceBoolean(PREF_CGSH_OPENGL_FORCEBILINEARTEXTURES);
+#ifdef __ANDROID__
+	m_fbScale = 1;
+	m_multisampleEnabled = false;
+	m_forceBilinearTextures = false;
+#endif
+}
+
+void CGSH_OpenGL::InitializeRC()
+{
+	//Initialize basic stuff
+	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+	glClearDepthf(0.0f);
+
+	CheckExtensions();
+	SetupTextureUpdaters();
+
+	m_presentProgram = GeneratePresentProgram();
+	m_presentVertexBuffer = GeneratePresentVertexBuffer();
+	m_presentVertexArray = GeneratePresentVertexArray();
+
+==================== GSH_OpenGL_Texture.cpp (carga y cache de texturas) (Source\gs\GSH_OpenGL\GSH_OpenGL_Texture.cpp : 1-180) ====================
+#include <assert.h>
+#include <cstring>
+#include <sys/stat.h>
+#include <limits.h>
+#include <algorithm>
+#ifdef _WIN32
+#include <intrin.h>
+#endif
+#include "SimdDefs.h"
+#include "GSH_OpenGL.h"
+#include "StdStream.h"
+#include "bitmap/BMP.h"
+#include "../GsPixelFormats.h"
+
+/////////////////////////////////////////////////////////////
+// Texture Loading
+/////////////////////////////////////////////////////////////
+
+void CGSH_OpenGL::SetupTextureUpdaters()
+{
+	bool canUseSimd48Updaters = true;
+
+#ifdef _WIN32
+	{
+		std::array<int, 4> cpuInfo;
+		__cpuid(cpuInfo.data(), 1);
+
+		static const uint32 CPUID_FLAG_SSSE3 = 0x000200;
+		bool hasSsse3 = (cpuInfo[2] & CPUID_FLAG_SSSE3) != 0;
+
+		//x86 SIMD updaters use PSHUFB that is available on SSSE3
+		canUseSimd48Updaters = hasSsse3;
+	}
+#endif
+
+	for(unsigned int i = 0; i < PSM_MAX; i++)
+	{
+		m_textureUpdater[i] = &CGSH_OpenGL::TexUpdater_Invalid;
+	}
+
+	m_textureUpdater[PSMCT32] = &CGSH_OpenGL::TexUpdater_Psm32;
+	m_textureUpdater[PSMCT24] = &CGSH_OpenGL::TexUpdater_Psm32;
+	m_textureUpdater[PSMCT16] = &CGSH_OpenGL::TexUpdater_Psm16<CGsPixelFormats::CPixelIndexorPSMCT16>;
+	m_textureUpdater[PSMCT32_UNK] = &CGSH_OpenGL::TexUpdater_Psm32;
+	m_textureUpdater[PSMCT24_UNK] = &CGSH_OpenGL::TexUpdater_Psm32;
+	m_textureUpdater[PSMCT16S] = &CGSH_OpenGL::TexUpdater_Psm16<CGsPixelFormats::CPixelIndexorPSMCT16S>;
+
+	if(canUseSimd48Updaters)
+	{
+		m_textureUpdater[PSMT8] = &CGSH_OpenGL::TexUpdater_Psm8;
+		m_textureUpdater[PSMT4] = &CGSH_OpenGL::TexUpdater_Psm4;
+	}
+	else
+	{
+		m_textureUpdater[PSMT8] = &CGSH_OpenGL::TexUpdater_Psm48<CGsPixelFormats::CPixelIndexorPSMT8>;
+		m_textureUpdater[PSMT4] = &CGSH_OpenGL::TexUpdater_Psm48<CGsPixelFormats::CPixelIndexorPSMT4>;
+	}
+
+	m_textureUpdater[PSMT8H] = &CGSH_OpenGL::TexUpdater_Psm48H<24, 0xFF>;
+	m_textureUpdater[PSMT4HL] = &CGSH_OpenGL::TexUpdater_Psm48H<24, 0x0F>;
+	m_textureUpdater[PSMT4HH] = &CGSH_OpenGL::TexUpdater_Psm48H<28, 0x0F>;
+}
+
+uint32 CGSH_OpenGL::GetFramebufferBitDepth(uint32 psm)
+{
+	if((psm == PSMCT32) || (psm == PSMCT24))
+	{
+		return 32;
+	}
+	else if((psm == PSMCT16) || (psm == PSMCT16S))
+	{
+		return 16;
+	}
+	else
+	{
+		assert(false);
+		return 32;
+	}
+}
+
+CGSH_OpenGL::TEXTUREFORMAT_INFO CGSH_OpenGL::GetTextureFormatInfo(uint32 psm)
+{
+	switch(psm)
+	{
+	case PSMCT32:
+	case PSMCT24:
+	case PSMCT32_UNK:
+	case PSMCT24_UNK:
+		return TEXTUREFORMAT_INFO{GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE};
+	case PSMCT16:
+	case PSMCT16S:
+		return TEXTUREFORMAT_INFO{GL_RGB5_A1, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1};
+	case PSMT8:
+	case PSMT4:
+	case PSMT8H:
+	case PSMT4HL:
+	case PSMT4HH:
+		return TEXTUREFORMAT_INFO{GL_R8, GL_RED, GL_UNSIGNED_BYTE};
+	default:
+		assert(false);
+		return TEXTUREFORMAT_INFO{GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE};
+	}
+}
+
+CGSH_OpenGL::TEXTURE_INFO CGSH_OpenGL::SearchTextureFramebuffer(const TEX0& tex0)
+{
+	TEXTURE_INFO texInfo;
+	FramebufferPtr framebuffer;
+
+	//First pass, look for an exact match
+	for(const auto& candidateFramebuffer : m_framebuffers)
+	{
+		//Case: TEX0 points at the start of a frame buffer with the same width
+		if(candidateFramebuffer->m_basePtr == tex0.GetBufPtr() &&
+		   candidateFramebuffer->m_width == tex0.GetBufWidth() &&
+		   IsCompatibleFramebufferPSM(candidateFramebuffer->m_psm, tex0.nPsm))
+		{
+			framebuffer = candidateFramebuffer;
+			break;
+		}
+
+		//Case: TEX0 point at the start of a frame buffer with the same width
+		//but uses upper 8-bits (alpha) as an indexed texture (used in Yakuza)
+		else if(candidateFramebuffer->m_basePtr == tex0.GetBufPtr() &&
+		        candidateFramebuffer->m_width == tex0.GetBufWidth() &&
+		        candidateFramebuffer->m_psm == CGSHandler::PSMCT32 &&
+		        tex0.nPsm == CGSHandler::PSMT8H)
+		{
+			framebuffer = candidateFramebuffer;
+			texInfo.alphaAsIndex = true;
+			break;
+		}
+	}
+
+	if(!framebuffer)
+	{
+		//Second pass, be a bit more flexible
+		for(const auto& candidateFramebuffer : m_framebuffers)
+		{
+			//Another case: TEX0 is pointing to the start of a page within our framebuffer (BGDA does this)
+			if(candidateFramebuffer->m_basePtr <= tex0.GetBufPtr() &&
+			   candidateFramebuffer->m_width == tex0.GetBufWidth() &&
+			   candidateFramebuffer->m_psm == tex0.nPsm)
+			{
+				uint32 framebufferOffset = tex0.GetBufPtr() - candidateFramebuffer->m_basePtr;
+
+				//Bail if offset is not aligned on a page boundary
+				if((framebufferOffset & (CGsPixelFormats::PAGESIZE - 1)) != 0) continue;
+
+				auto framebufferPageSize = CGsPixelFormats::GetPsmPageSize(candidateFramebuffer->m_psm);
+				uint32 framebufferPageCountX = candidateFramebuffer->m_width / framebufferPageSize.first;
+				uint32 framebufferPageIndex = framebufferOffset / CGsPixelFormats::PAGESIZE;
+
+				//Bail if pointed page isn't on the first line
+				if(framebufferPageIndex >= framebufferPageCountX) continue;
+
+				framebuffer = candidateFramebuffer;
+				texInfo.offsetX = static_cast<float>(framebufferPageIndex * framebufferPageSize.first) / static_cast<float>(candidateFramebuffer->m_width);
+				break;
+			}
+		}
+	}
+
+	if(framebuffer)
+	{
+		CommitFramebufferDirtyPages(framebuffer, 0, tex0.GetHeight());
+		if(m_multisampleEnabled)
+		{
+			ResolveFramebufferMultisample(framebuffer, m_fbScale);
+		}
+
+		float scaleRatioX = static_cast<float>(tex0.GetWidth()) / static_cast<float>(framebuffer->m_width);
+		float scaleRatioY = static_cast<float>(tex0.GetHeight()) / static_cast<float>(framebuffer->m_height);
+
+		texInfo.textureHandle = framebuffer->m_texture;
+		texInfo.scaleRatioX = scaleRatioX;
+		texInfo.scaleRatioY = scaleRatioY;
+		return texInfo;
+	}
+	else
+
+==================== NativeInterop.cpp (ciclo de vida Android y EGL) (Source\ui_android\NativeInterop.cpp : 1-250) ====================
+#include <jni.h>
+#include <cassert>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include "android/AssetManager.h"
+#include "android/ContentResolver.h"
+#include "android/JavaVM.h"
+#include "android/android_database_Cursor.h"
+#include "android/android_net_Uri.h"
+#include "android/android_os_ParcelFileDescriptor.h"
+#include "android/java_security_MessageDigest.h"
+#include "android/javax_crypto_Mac.h"
+#include "android/javax_crypto_spec_SecretKeySpec.h"
+#include "PathUtils.h"
+#include "AppConfig.h"
+#include "DefaultAppConfig.h"
+#include "../DiskUtils.h"
+#include "../PH_Generic.h"
+#include "../PS2VM.h"
+#include "../PS2VM_Preferences.h"
+#include "../gs/GSH_Null.h"
+#include "NativeShared.h"
+#include "GSH_OpenGLAndroid.h"
+#include "GSH_VulkanAndroid.h"
+#include "SH_OpenSL.h"
+#include "ui_shared/StatsManager.h"
+#include "com_virtualapplications_play_Bootable.h"
+#include "http/java_io_InputStream.h"
+#include "http/java_io_OutputStream.h"
+#include "http/java_net_HttpURLConnection.h"
+#include "http/java_net_URL.h"
+
+CPS2VM* g_virtualMachine = nullptr;
+CPS2VM::NewFrameEvent::Connection g_OnNewFrameConnection;
+CGSHandler::NewFrameEvent::Connection g_OnGsNewFrameConnection;
+int g_currentGsHandlerId = -1;
+
+#define PREF_VIDEO_GS_HANDLER ("video.gshandler")
+#define PREF_AUDIO_ENABLEOUTPUT ("audio.enableoutput")
+
+#define PREFERENCE_VALUE_VIDEO_GS_HANDLER_OPENGL 0
+#define PREFERENCE_VALUE_VIDEO_GS_HANDLER_VULKAN 1
+
+static void SetupSoundHandler()
+{
+	assert(g_virtualMachine != nullptr);
+	auto audioEnabled = CAppConfig::GetInstance().GetPreferenceBoolean(PREF_AUDIO_ENABLEOUTPUT);
+	if(audioEnabled)
+	{
+		g_virtualMachine->CreateSoundHandler(&CSH_OpenSL::HandlerFactory);
+	}
+	else
+	{
+		g_virtualMachine->DestroySoundHandler();
+	}
+}
+
+static void ResetVirtualMachine()
+{
+	assert(g_virtualMachine != nullptr);
+	g_virtualMachine->Pause();
+	g_virtualMachine->Reset();
+	g_virtualMachine->ReloadSpuBlockCount();
+	g_virtualMachine->ReloadFrameRateLimit();
+	SetupSoundHandler();
+}
+
+extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* aReserved)
+{
+	Framework::CJavaVM::SetJavaVM(vm);
+	java::net::URL_ClassInfo::GetInstance().PrepareClassInfo();
+	java::net::HttpURLConnection_ClassInfo::GetInstance().PrepareClassInfo();
+	java::io::InputStream_ClassInfo::GetInstance().PrepareClassInfo();
+	java::io::OutputStream_ClassInfo::GetInstance().PrepareClassInfo();
+	java::security::MessageDigest_ClassInfo::GetInstance().PrepareClassInfo();
+	javax::crypto::Mac_ClassInfo::GetInstance().PrepareClassInfo();
+	javax::crypto::spec::SecretKeySpec_ClassInfo::GetInstance().PrepareClassInfo();
+	android::content::ContentResolver_ClassInfo::GetInstance().PrepareClassInfo();
+	android::database::Cursor_ClassInfo::GetInstance().PrepareClassInfo();
+	android::net::Uri_ClassInfo::GetInstance().PrepareClassInfo();
+	android::os::ParcelFileDescriptor_ClassInfo::GetInstance().PrepareClassInfo();
+	com::virtualapplications::play::Bootable_ClassInfo::GetInstance().PrepareClassInfo();
+	return JNI_VERSION_1_6;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_setFilesDirPath(JNIEnv* env, jobject obj, jstring dirPathString)
+{
+	auto dirPath = env->GetStringUTFChars(dirPathString, 0);
+	Framework::PathUtils::SetFilesDirPath(dirPath);
+	env->ReleaseStringUTFChars(dirPathString, dirPath);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_setCacheDirPath(JNIEnv* env, jobject obj, jstring dirPathString)
+{
+	auto dirPath = env->GetStringUTFChars(dirPathString, 0);
+	Framework::PathUtils::SetCacheDirPath(dirPath);
+	env->ReleaseStringUTFChars(dirPathString, dirPath);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_setAssetManager(JNIEnv* env, jobject obj, jobject assetManagerJava)
+{
+	auto assetManager = AAssetManager_fromJava(env, assetManagerJava);
+	assert(assetManager != nullptr);
+	Framework::Android::CAssetManager::GetInstance().SetAssetManager(assetManager);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_setContentResolver(JNIEnv* env, jclass clazz, jobject contentResolverJava)
+{
+	auto contentResolver = Framework::CJavaObject::CastTo<android::content::ContentResolver>(contentResolverJava);
+	Framework::Android::CContentResolver::GetInstance().SetContentResolver(std::move(contentResolver));
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_createVirtualMachine(JNIEnv* env, jobject obj)
+{
+	assert(g_virtualMachine == nullptr);
+	g_virtualMachine = new CPS2VM();
+	g_virtualMachine->Initialize();
+	g_virtualMachine->CreatePadHandler(CPH_Generic::GetFactoryFunction());
+#ifdef PROFILE
+	g_OnNewFrameConnection = g_virtualMachine->OnNewFrame.Connect(std::bind(&CStatsManager::OnNewFrame, &CStatsManager::GetInstance(), g_virtualMachine));
+#endif
+	CAppConfig::GetInstance().RegisterPreferenceInteger(PREF_VIDEO_GS_HANDLER, PREFERENCE_VALUE_VIDEO_GS_HANDLER_OPENGL);
+	CAppConfig::GetInstance().RegisterPreferenceBoolean(PREF_AUDIO_ENABLEOUTPUT, true);
+	CGSH_OpenGL::RegisterPreferences();
+	g_currentGsHandlerId = -1;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_virtualapplications_play_NativeInterop_isVirtualMachineCreated(JNIEnv* env, jobject obj)
+{
+	return (g_virtualMachine != nullptr);
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_resumeVirtualMachine(JNIEnv* env, jobject obj)
+{
+	assert(g_virtualMachine != nullptr);
+	if(g_virtualMachine == nullptr) return;
+	g_virtualMachine->Resume();
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_pauseVirtualMachine(JNIEnv* env, jobject obj)
+{
+	assert(g_virtualMachine != nullptr);
+	if(g_virtualMachine == nullptr) return;
+	g_virtualMachine->Pause();
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_loadState(JNIEnv* env, jobject obj, jint slot)
+{
+	assert(g_virtualMachine != nullptr);
+	if(g_virtualMachine == nullptr) return;
+	auto stateFilePath = g_virtualMachine->GenerateStatePath(slot);
+	auto resultFuture = g_virtualMachine->LoadState(stateFilePath);
+	if(!resultFuture.get())
+	{
+		jclass exceptionClass = env->FindClass("java/lang/Exception");
+		env->ThrowNew(exceptionClass, "LoadState failed.");
+		return;
+	}
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_saveState(JNIEnv* env, jobject obj, jint slot)
+{
+	assert(g_virtualMachine != nullptr);
+	if(g_virtualMachine == nullptr) return;
+	auto stateFilePath = g_virtualMachine->GenerateStatePath(slot);
+	auto resultFuture = g_virtualMachine->SaveState(stateFilePath);
+	if(!resultFuture.get())
+	{
+		jclass exceptionClass = env->FindClass("java/lang/Exception");
+		env->ThrowNew(exceptionClass, "SaveState failed.");
+		return;
+	}
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_loadElf(JNIEnv* env, jobject obj, jstring selectedFilePath)
+{
+	assert(g_virtualMachine != nullptr);
+	ResetVirtualMachine();
+	try
+	{
+		g_virtualMachine->m_ee->m_os->BootFromFile(GetStringFromJstring(env, selectedFilePath));
+	}
+	catch(const std::exception& exception)
+	{
+		jclass exceptionClass = env->FindClass("java/lang/Exception");
+		env->ThrowNew(exceptionClass, exception.what());
+	}
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_bootDiskImage(JNIEnv* env, jobject obj, jstring selectedFilePath)
+{
+	assert(g_virtualMachine != nullptr);
+	CAppConfig::GetInstance().SetPreferencePath(PREF_PS2_CDROM0_PATH, GetStringFromJstring(env, selectedFilePath));
+	ResetVirtualMachine();
+	try
+	{
+		g_virtualMachine->m_ee->m_os->BootFromCDROM();
+	}
+	catch(const std::exception& exception)
+	{
+		jclass exceptionClass = env->FindClass("java/lang/Exception");
+		env->ThrowNew(exceptionClass, exception.what());
+	}
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_setupGsHandler(JNIEnv* env, jobject obj, jobject surface)
+{
+	auto nativeWindow = ANativeWindow_fromSurface(env, surface);
+	auto gsHandler = g_virtualMachine->GetGSHandler();
+	int gsHandlerId = CAppConfig::GetInstance().GetPreferenceInteger(PREF_VIDEO_GS_HANDLER);
+	bool recreateNeeded = (gsHandler == nullptr) || (g_currentGsHandlerId != gsHandlerId);
+	if(recreateNeeded)
+	{
+		switch(gsHandlerId)
+		{
+		default:
+		case PREFERENCE_VALUE_VIDEO_GS_HANDLER_OPENGL:
+			g_virtualMachine->CreateGSHandler(CGSH_OpenGLAndroid::GetFactoryFunction(nativeWindow));
+			break;
+		case PREFERENCE_VALUE_VIDEO_GS_HANDLER_VULKAN:
+			g_virtualMachine->CreateGSHandler(CGSH_VulkanAndroid::GetFactoryFunction(nativeWindow));
+			break;
+		}
+		g_currentGsHandlerId = gsHandlerId;
+		g_OnGsNewFrameConnection = g_virtualMachine->m_ee->m_gs->OnNewFrame.Connect(
+		    std::bind(&CStatsManager::OnGsNewFrame, &CStatsManager::GetInstance(), std::placeholders::_1));
+	}
+	else
+	{
+		if(auto windowUpdateListener = dynamic_cast<INativeWindowUpdateListener*>(gsHandler))
+		{
+			windowUpdateListener->SetWindow(nativeWindow);
+		}
+	}
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_notifyPreferencesChanged(JNIEnv* env, jobject obj)
+{
+	SetupSoundHandler();
+	g_virtualMachine->ReloadSpuBlockCount();
+	g_virtualMachine->ReloadFrameRateLimit();
+	auto gsHandler = g_virtualMachine->GetGSHandler();
+	if(gsHandler != nullptr)
+	{
+		gsHandler->NotifyPreferencesChanged();
+	}
+}
+
+==================== Vpu.cpp (ejecucion VU0/VU1) (Source\ee\Vpu.cpp : 1-150) ====================
+#include "Vpu.h"
+#include "make_unique.h"
+#include "string_format.h"
+#include "Log.h"
+#include "../states/RegisterStateFile.h"
+#include "../Ps2Const.h"
+#include "../FrameDump.h"
+#include "Vif.h"
+#include "Vif1.h"
+#include "GIF.h"
+
+#define LOG_NAME ("ee_vpu")
+
+#define STATE_PATH_REGS_FORMAT ("vpu/vpu_%d.xml")
+
+#define STATE_REGS_VUSTATE ("vuState")
+#define STATE_REGS_FBRST ("fbrst")
+
+CVpu::CVpu(unsigned int number, const VPUINIT& vpuInit, CGIF& gif, CINTC& intc, uint8* ram, uint8* spr)
+    : m_number(number)
+    , m_vif((number == 0) ? std::make_unique<CVif>(0, *this, intc, ram, spr) : std::make_unique<CVif1>(1, *this, gif, intc, ram, spr))
+    , m_microMem(vpuInit.microMem)
+    , m_microMemSize((number == 0) ? PS2::MICROMEM0SIZE : PS2::MICROMEM1SIZE)
+    , m_vuMem(vpuInit.vuMem)
+    , m_vuMemSize((number == 0) ? PS2::VUMEM0SIZE : PS2::VUMEM1SIZE)
+    , m_ctx(vpuInit.context)
+    , m_gif(gif)
+    , m_vuProfilerZone(CProfiler::GetInstance().RegisterZone("VU"))
+#ifdef DEBUGGER_INCLUDED
+    , m_microMemMiniState(new uint8[(number == 0) ? PS2::MICROMEM0SIZE : PS2::MICROMEM1SIZE])
+    , m_vuMemMiniState(new uint8[(number == 0) ? PS2::VUMEM0SIZE : PS2::VUMEM1SIZE])
+    , m_topMiniState(0)
+    , m_itopMiniState(0)
+#endif
+{
+}
+
+CVpu::~CVpu()
+{
+#ifdef DEBUGGER_INCLUDED
+	delete[] m_microMemMiniState;
+	delete[] m_vuMemMiniState;
+#endif
+}
+
+void CVpu::Execute(int32 quota)
+{
+	if(m_vuState != VU_STATE_RUNNING) return;
+
+#ifdef PROFILE
+	CProfilerZone profilerZone(m_vuProfilerZone);
+#endif
+
+	m_ctx->m_executor->Execute(quota);
+	switch(m_ctx->m_State.nHasException)
+	{
+	case MIPS_EXCEPTION_VU_EBIT:
+		//E bit encountered
+		m_vuState = VU_STATE_READY;
+		VuStateChanged(m_vuState);
+		break;
+	case MIPS_EXCEPTION_VU_TBIT:
+	case MIPS_EXCEPTION_VU_DBIT:
+		//T/D bit encountered
+		{
+			bool mustBreak = false;
+			mustBreak |= (m_ctx->m_State.nHasException == MIPS_EXCEPTION_VU_TBIT) && (m_fbrst & FBRST_TE);
+			mustBreak |= (m_ctx->m_State.nHasException == MIPS_EXCEPTION_VU_DBIT) && (m_fbrst & FBRST_DE);
+			if(mustBreak)
+			{
+				m_vuState = VU_STATE_STOPPED;
+				VuStateChanged(m_vuState);
+				VuInterruptTriggered();
+			}
+			else
+			{
+				m_ctx->m_State.nHasException = 0;
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+#ifdef DEBUGGER_INCLUDED
+
+void CVpu::SaveMiniState()
+{
+	memcpy(m_microMemMiniState, m_microMem, (m_number == 0) ? PS2::MICROMEM0SIZE : PS2::MICROMEM1SIZE);
+	memcpy(m_vuMemMiniState, m_vuMem, (m_number == 0) ? PS2::VUMEM0SIZE : PS2::VUMEM1SIZE);
+	memcpy(&m_vuMiniState, &m_ctx->m_State, sizeof(MIPSSTATE));
+	m_topMiniState = (m_number == 0) ? 0 : m_vif->GetTOP();
+	m_itopMiniState = m_vif->GetITOP();
+}
+
+const MIPSSTATE& CVpu::GetVuMiniState() const
+{
+	return m_vuMiniState;
+}
+
+uint8* CVpu::GetVuMemoryMiniState() const
+{
+	return m_vuMemMiniState;
+}
+
+uint8* CVpu::GetMicroMemoryMiniState() const
+{
+	return m_microMemMiniState;
+}
+
+uint32 CVpu::GetVuTopMiniState() const
+{
+	return m_topMiniState;
+}
+
+uint32 CVpu::GetVuItopMiniState() const
+{
+	return m_itopMiniState;
+}
+
+#endif
+
+void CVpu::Reset()
+{
+	m_vuState = VU_STATE_READY;
+	m_ctx->m_executor->Reset();
+	m_vif->Reset();
+}
+
+void CVpu::SaveState(Framework::CZipArchiveWriter& archive)
+{
+	{
+		auto path = string_format(STATE_PATH_REGS_FORMAT, m_number);
+		auto registerFile = std::make_unique<CRegisterStateFile>(path.c_str());
+		registerFile->SetRegister32(STATE_REGS_VUSTATE, m_vuState);
+		registerFile->SetRegister32(STATE_REGS_FBRST, m_fbrst);
+		archive.InsertFile(std::move(registerFile));
+	}
+
+	m_vif->SaveState(archive);
+}
+
+void CVpu::LoadState(Framework::CZipArchiveReader& archive)
+{
+	{
+		auto path = string_format(STATE_PATH_REGS_FORMAT, m_number);
+		CRegisterStateFile registerFile(*archive.BeginReadFile(path.c_str()));
+		m_vuState = static_cast<VU_STATE>(registerFile.GetRegister32(STATE_REGS_VUSTATE));
+		m_fbrst = registerFile.GetRegister32(STATE_REGS_FBRST);
+
+==================== AArch32_Fpu.cpp (emisores FPU) (deps\CodeGen\src\Jitter_CodeGen_AArch32_Fpu.cpp : 221-360) ====================
+		break;
+	case Jitter::CONDITION_BE:
+		m_assembler.MovCc(CAArch32Assembler::CONDITION_LS, dstReg, CAArch32Assembler::MakeImmediateAluOperand(1, 0));
+		break;
+	case Jitter::CONDITION_BL:
+		m_assembler.MovCc(CAArch32Assembler::CONDITION_MI, dstReg, CAArch32Assembler::MakeImmediateAluOperand(1, 0));
+		break;
+	case Jitter::CONDITION_EQ:
+		m_assembler.MovCc(CAArch32Assembler::CONDITION_EQ, dstReg, CAArch32Assembler::MakeImmediateAluOperand(1, 0));
+		break;
+	default:
+		assert(0);
+		break;
+	}
+
+	CommitSymbolRegister(dst, dstReg);
+	tempRegisterContext.Release(tmpReg);
+}
+
+void CCodeGen_AArch32::Emit_Fp_ToSingleI32_MemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+
+	CTempRegisterContext tempRegisterContext;
+
+	auto dstReg = CAArch32Assembler::s0;
+	auto src1Reg = CAArch32Assembler::s1;
+
+	LoadMemoryFp32InRegister(tempRegisterContext, src1Reg, src1);
+	m_assembler.Vcvt_F32_S32(dstReg, src1Reg);
+	StoreRegisterInMemoryFp32(tempRegisterContext, dst, dstReg);
+}
+
+void CCodeGen_AArch32::Emit_Fp_ToInt32TruncS_MemMem(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+
+	CTempRegisterContext tempRegisterContext;
+
+	auto dstReg = CAArch32Assembler::s0;
+	auto src1Reg = CAArch32Assembler::s1;
+
+	LoadMemoryFp32InRegister(tempRegisterContext, src1Reg, src1);
+	m_assembler.Vcvt_S32_F32(dstReg, src1Reg);
+	StoreRegisterInMemoryFp32(tempRegisterContext, dst, dstReg);
+}
+
+void CCodeGen_AArch32::Emit_Fp_LdCst_TmpCst(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+
+	assert(dst->m_type == SYM_FP_TEMPORARY32);
+	assert(src1->m_type == SYM_CONSTANT);
+
+	LoadConstantInRegister(CAArch32Assembler::r0, src1->m_valueLow);
+	m_assembler.Str(CAArch32Assembler::r0, CAArch32Assembler::rSP, CAArch32Assembler::MakeImmediateLdrAddress(dst->m_stackLocation + m_stackLevel));
+}
+
+void CCodeGen_AArch32::Emit_Fp_SetRoundingMode_Cst(const STATEMENT& statement)
+{
+	//TODO: Implement
+}
+
+// clang-format off
+CCodeGen_AArch32::CONSTMATCHER CCodeGen_AArch32::g_fpuConstMatchers[] = 
+{
+	{ OP_FP_ADD_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, &CCodeGen_AArch32::Emit_Fpu_MemMemMem<FPUOP_ADD> },
+	{ OP_FP_SUB_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, &CCodeGen_AArch32::Emit_Fpu_MemMemMem<FPUOP_SUB> },
+	{ OP_FP_MUL_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, &CCodeGen_AArch32::Emit_Fpu_MemMemMem<FPUOP_MUL> },
+	{ OP_FP_DIV_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, &CCodeGen_AArch32::Emit_Fpu_MemMemMem<FPUOP_DIV> },
+
+	{ OP_FP_CMP_S, MATCH_ANY, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_Cmp_AnyMemMem },
+
+	{ OP_FP_MIN_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, &CCodeGen_AArch32::Emit_FpuMd_MemMemMem<FPUMDOP_MIN> },
+	{ OP_FP_MAX_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, &CCodeGen_AArch32::Emit_FpuMd_MemMemMem<FPUMDOP_MAX> },
+
+	{ OP_FP_RCPL_S,  MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_Rcpl_MemMem         },
+	{ OP_FP_SQRT_S,  MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fpu_MemMem<FPUOP_SQRT> },
+	{ OP_FP_RSQRT_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_Rsqrt_MemMem        },
+
+	{ OP_FP_CLAMP_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_Clamp_MemMem },
+
+	{ OP_FP_ABS_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fpu_MemMem<FPUOP_ABS> },
+	{ OP_FP_NEG_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fpu_MemMem<FPUOP_NEG> },
+
+	{ OP_FP_TOSINGLE_I32,    MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_ToSingleI32_MemMem   },
+	{ OP_FP_TOINT32_TRUNC_S, MATCH_FP_MEMORY32, MATCH_FP_MEMORY32, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_ToInt32TruncS_MemMem },
+
+	{ OP_FP_LDCST, MATCH_FP_TEMPORARY32, MATCH_CONSTANT, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_LdCst_TmpCst },
+
+	{ OP_FP_SETROUNDINGMODE, MATCH_NIL, MATCH_CONSTANT, MATCH_NIL, MATCH_NIL, &CCodeGen_AArch32::Emit_Fp_SetRoundingMode_Cst },
+
+	{ OP_MOV, MATCH_NIL, MATCH_NIL, MATCH_NIL, MATCH_NIL, nullptr },
+};
+// clang-format on
+
+==================== AArch64_Fpu.cpp (emisores FPU 64) (deps\CodeGen\src\Jitter_CodeGen_AArch64_Fpu.cpp : 221-380) ====================
+
+	CommitSymbolRegisterFp(dst, dstReg);
+}
+
+void CCodeGen_AArch64::Emit_Fp_Clamp_VarVar(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+
+	auto dstReg = PrepareSymbolRegisterDefFp(dst);
+	auto src1Reg = PrepareSymbolRegisterUseFp(src1);
+	auto cst1Reg = PrepareLiteralRegisterMd(&g_fpClampMask1);
+	auto cst2Reg = PrepareLiteralRegisterMd(&g_fpClampMask2);
+
+	m_assembler.Smin_4s(dstReg, src1Reg, cst1Reg);
+	m_assembler.Umin_4s(dstReg, dstReg, cst2Reg);
+
+	CommitSymbolRegisterFp(dst, dstReg);
+}
+
+void CCodeGen_AArch64::Emit_Fp_ToSingleI32_VarVar(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+
+	auto dstReg = PrepareSymbolRegisterDefFp(dst);
+	auto src1Reg = PrepareSymbolRegisterUseFp(src1);
+
+	m_assembler.Scvtf_1s(dstReg, src1Reg);
+
+	CommitSymbolRegisterFp(dst, dstReg);
+}
+
+void CCodeGen_AArch64::Emit_Fp_ToInt32TruncS_VarVar(const STATEMENT& statement)
+{
+	auto dst = statement.dst->GetSymbol().get();
+	auto src1 = statement.src1->GetSymbol().get();
+
+	auto dstReg = PrepareSymbolRegisterDefFp(dst);
+	auto src1Reg = PrepareSymbolRegisterUseFp(src1);
+
+	m_assembler.Fcvtzs_1s(dstReg, src1Reg);
+
+	CommitSymbolRegisterFp(dst, dstReg);
+}
+
+void CCodeGen_AArch64::Emit_Fp_SetRoundingMode_Cst(const STATEMENT& statement)
+{
+	auto src1 = statement.src1->GetSymbol().get();
+
+	auto tmpReg = GetNextTempRegister();
+
+	static constexpr uint32 FPCR_RMODE_MASK = (3 << 22);
+	uint32 fpcrRmode = 0;
+	switch(src1->m_valueLow)
+	{
+	case Jitter::CJitter::ROUND_NEAREST:
+		fpcrRmode = (0 << 22);
+		break;
+	case Jitter::CJitter::ROUND_MINUSINFINITY:
+		fpcrRmode = (2 << 22);
+		break;
+	case Jitter::CJitter::ROUND_PLUSINFINITY:
+		fpcrRmode = (1 << 22);
+		break;
+	case Jitter::CJitter::ROUND_TRUNCATE:
+		fpcrRmode = (3 << 22);
+		break;
+	default:
+		assert(false);
+		break;
+	}
+
+	m_assembler.Mrs_Fpcr(static_cast<CAArch64Assembler::REGISTER64>(tmpReg));
+
+	{
+		LOGICAL_IMM_PARAMS maskImm;
+		bool maskImmSuccess = TryGetLogicalImmParams(~FPCR_RMODE_MASK, maskImm);
+		assert(maskImmSuccess);
+		m_assembler.And(tmpReg, tmpReg, maskImm.n, maskImm.immr, maskImm.imms);
+	}
+
+	if(fpcrRmode != 0)
+	{
+		LOGICAL_IMM_PARAMS rmodeImm;
+		bool rmodeImmSuccess = TryGetLogicalImmParams(fpcrRmode, rmodeImm);
+		assert(rmodeImmSuccess);
+		m_assembler.Orr(tmpReg, tmpReg, rmodeImm.n, rmodeImm.immr, rmodeImm.imms);
+	}
+
+	m_assembler.Msr_Fpcr(static_cast<CAArch64Assembler::REGISTER64>(tmpReg));
+}
+
+// clang-format off
+CCodeGen_AArch64::CONSTMATCHER CCodeGen_AArch64::g_fpuConstMatchers[] =
+{
+	{ OP_FP_ADD_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_FP_VARIABLE32,  MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVarVar<FPUOP_ADD>    },
+	{ OP_FP_SUB_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_FP_VARIABLE32,  MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVarVar<FPUOP_SUB>    },
+	{ OP_FP_MUL_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_FP_VARIABLE32,  MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVarVar<FPUOP_MUL>    },
+	{ OP_FP_DIV_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_FP_VARIABLE32,  MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVarVar<FPUOP_DIV>    },
+
+	{ OP_FP_CMP_S,           MATCH_ANY,               MATCH_FP_VARIABLE32,   MATCH_FP_VARIABLE32,  MATCH_NIL, &CCodeGen_AArch64::Emit_Fp_Cmp_AnyVarVar            },
+
+	{ OP_FP_MIN_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_FP_VARIABLE32,  MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVarVar<FPUOP_MIN>    },
+	{ OP_FP_MAX_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_FP_VARIABLE32,  MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVarVar<FPUOP_MAX>    },
+
+	{ OP_FP_RCPL_S,          MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp_Rcpl_VarVar              },
+	{ OP_FP_SQRT_S,          MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVar<FPUOP_SQRT>      },
+	{ OP_FP_RSQRT_S,         MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp_Rsqrt_VarVar             },
+
+	{ OP_FP_CLAMP_S,         MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp_Clamp_VarVar             },
+
+	{ OP_FP_ABS_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVar<FPUOP_ABS>       },
+	{ OP_FP_NEG_S,           MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fpu_VarVar<FPUOP_NEG>       },
+
+	{ OP_FP_TOSINGLE_I32,    MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp_ToSingleI32_VarVar       },
+	{ OP_FP_TOINT32_TRUNC_S, MATCH_FP_VARIABLE32,     MATCH_FP_VARIABLE32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp_ToInt32TruncS_VarVar     },
+
+	{ OP_MOV,                MATCH_FP_REGISTER32,     MATCH_FP_MEMORY32,     MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp32_Mov_RegMem             },
+	{ OP_MOV,                MATCH_FP_MEMORY32,       MATCH_FP_REGISTER32,   MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp32_Mov_MemReg             },
+	{ OP_FP_LDCST,           MATCH_FP_REGISTER32,     MATCH_CONSTANT,        MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp32_LdCst_RegCst           },
+	{ OP_FP_LDCST,           MATCH_FP_TEMPORARY32,    MATCH_CONSTANT,        MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp32_LdCst_TmpCst           },
+
+	{ OP_FP_SETROUNDINGMODE, MATCH_NIL,               MATCH_CONSTANT,        MATCH_NIL,            MATCH_NIL, &CCodeGen_AArch64::Emit_Fp_SetRoundingMode_Cst      },
+
+	{ OP_MOV,                MATCH_NIL,               MATCH_NIL,             MATCH_NIL,            MATCH_NIL, nullptr                                             },
+};
+// clang-format on

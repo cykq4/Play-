@@ -1127,8 +1127,7 @@ protected:
 	{
 		std::atomic<uint8_t> state{0};
 		uint64_t seqId = 0;
-		const RegisterWrite* rawStart = nullptr;
-		const RegisterWrite* rawEnd = nullptr;
+		std::vector<RegisterWrite> rawWrites;
 		std::vector<RegisterWrite> digestedWrites;
 	};
 
