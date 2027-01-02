@@ -2239,6 +2239,7 @@ void CGSHandler::DigestWorkerProc(unsigned int workerIndex)
 					}
 				}
 				slot.state.store(2, std::memory_order_release);
+				SendGSCall([]() {});
 				continue;
 			}
 		}
@@ -2256,7 +2257,17 @@ void CGSHandler::ThreadProc()
 #endif
 	while(!m_threadDone)
 	{
-		m_mailBox.WaitForCall();
+		if(m_nextConsumeSeq == m_nextBatchSeq.load(std::memory_order_acquire))
+		{
+			m_mailBox.WaitForCall();
+		}
+		else
+		{
+			while(m_batchRing[m_nextConsumeSeq & 31].state.load(std::memory_order_acquire) != 2)
+			{
+				std::this_thread::yield();
+			}
+		}
 		while(m_mailBox.IsPending())
 		{
 			m_mailBox.ReceiveCall();
