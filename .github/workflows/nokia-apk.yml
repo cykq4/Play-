@@ -27,6 +27,7 @@ jobs:
       - name: Build Android Release APK
         working-directory: build_android
         run: |
+          sed -i 's/\r$//' gradlew
           chmod +x gradlew
           ./gradlew assembleRelease
 
